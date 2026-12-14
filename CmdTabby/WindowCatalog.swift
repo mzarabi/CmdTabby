@@ -34,7 +34,8 @@ final class WindowCatalog {
                     pid: app.processIdentifier,
                     appName: app.localizedName ?? "App",
                     title: string(win, kAXTitleAttribute) ?? "",
-                    isMinimized: bool(win, kAXMinimizedAttribute) ?? false
+                    isMinimized: bool(win, kAXMinimizedAttribute) ?? false,
+                    isAppHidden: app.isHidden
                 )
                 result.append(LiveWindow(item: item, ax: win, app: app))
             }

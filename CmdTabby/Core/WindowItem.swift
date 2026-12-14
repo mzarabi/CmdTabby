@@ -7,12 +7,14 @@ public struct WindowItem: Hashable, Identifiable {
     public let appName: String
     public let title: String
     public let isMinimized: Bool
+    public let isAppHidden: Bool
 
-    public init(id: UInt32, pid: Int32, appName: String, title: String, isMinimized: Bool) {
+    public init(id: UInt32, pid: Int32, appName: String, title: String, isMinimized: Bool, isAppHidden: Bool = false) {
         self.id = id
         self.pid = pid
         self.appName = appName
         self.title = title
         self.isMinimized = isMinimized
+        self.isAppHidden = isAppHidden
     }
 }
