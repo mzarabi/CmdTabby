@@ -1,0 +1,58 @@
+name: CmdTabby
+options:
+  bundleIdPrefix: dev.zarabi
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  configs:
+    Release:
+      ENABLE_HARDENED_RUNTIME: YES
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  CmdTabby:
+    type: application
+    platform: macOS
+    sources:
+      - path: CmdTabby
+    info:
+      path: CmdTabby/Info.plist
+      properties:
+        CFBundleName: CmdTabby
+        CFBundleDisplayName: CmdTabby
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.zarabi.CmdTabby
+        SWIFT_VERSION: "5.0"
+        ENABLE_APP_SANDBOX: NO
+        GENERATE_INFOPLIST_FILE: NO
+  CmdTabbyTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: CmdTabbyTests
+    dependencies:
+      - target: CmdTabby
+    settings:
+      base:
+        BUNDLE_LOADER: $(TEST_HOST)
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/CmdTabby.app/Contents/MacOS/CmdTabby
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  CmdTabby:
+    build:
+      targets:
+        CmdTabby: all
+        CmdTabbyTests: [test]
+    test:
+      targets: [CmdTabbyTests]
