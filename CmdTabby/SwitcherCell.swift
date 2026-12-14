@@ -4,7 +4,7 @@ import AppKit
 struct CellStyle {
     let font: FontDesign
     let textScale: CGFloat
-    let selection: NSColor
+    let selection: SelectionColor
     let radius: CGFloat
     let showNames: Bool
     let showTitles: Bool
@@ -37,7 +37,6 @@ class SwitcherCell: NSView {
     fileprivate func finishSetup(icon: NSView, iconSize: CGFloat, name: NSTextField?, title: NSTextField?) {
         let ring = NSView()
         ring.wantsLayer = true
-        ring.layer?.borderWidth = 3
         ring.layer?.cornerRadius = min(style.radius, (iconSize + 2 * Self.ringOutset) / 2)
         ring.translatesAutoresizingMaskIntoConstraints = false
         addSubview(ring, positioned: .below, relativeTo: icon)
@@ -56,10 +55,42 @@ class SwitcherCell: NSView {
     /// How far the outline sits outside the icon.
     private static let ringOutset: CGFloat = 5
 
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateAppearance()
+    }
+
     private func updateAppearance() {
-        outline?.layer?.borderColor = isSelected ? style.selection.withAlphaComponent(0.95).cgColor : NSColor.clear.cgColor
+        updateOutline()
         nameField?.textColor = isSelected ? .labelColor : .secondaryLabelColor
         titleField?.textColor = isSelected ? .labelColor : .tertiaryLabelColor
+    }
+
+    /// Glass: a translucent fill with a thin bright edge and a soft glow. Otherwise: a solid colored ring.
+    private func updateOutline() {
+        guard let layer = outline?.layer else { return }
+        guard isSelected else {
+            layer.borderWidth = 0
+            layer.backgroundColor = NSColor.clear.cgColor
+            layer.shadowOpacity = 0
+            return
+        }
+        guard style.selection.isGlass else {
+            layer.borderWidth = 3
+            layer.borderColor = style.selection.color.withAlphaComponent(0.95).cgColor
+            layer.backgroundColor = NSColor.clear.cgColor
+            layer.shadowOpacity = 0
+            return
+        }
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let tint = dark ? NSColor.white : NSColor.black
+        layer.borderWidth = 1.5
+        layer.borderColor = (dark ? NSColor.white.withAlphaComponent(0.6) : NSColor.white.withAlphaComponent(0.9)).cgColor
+        layer.backgroundColor = tint.withAlphaComponent(dark ? 0.16 : 0.1).cgColor
+        layer.shadowColor = (dark ? NSColor.white : NSColor.black).cgColor
+        layer.shadowOpacity = dark ? 0.45 : 0.25
+        layer.shadowRadius = 10
+        layer.shadowOffset = .zero
     }
 
     fileprivate static func iconView(_ icon: NSImage?, size: CGFloat) -> NSImageView {

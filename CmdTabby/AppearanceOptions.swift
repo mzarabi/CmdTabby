@@ -22,12 +22,16 @@ enum ColorSchemeOverride: String, PreferenceOption {
 }
 
 enum SelectionColor: String, PreferenceOption {
-    case system, white, blue, purple, pink, red, orange, green, graphite
+    case glass, system, white, blue, purple, pink, red, orange, green, graphite
 
     var title: String { self == .system ? "System accent" : rawValue.capitalized }
 
+    /// A translucent, softly glowing ring instead of a solid colored one.
+    var isGlass: Bool { self == .glass }
+
     var color: NSColor {
         switch self {
+        case .glass: .white
         case .system: .controlAccentColor
         case .white: .white
         case .blue: .systemBlue

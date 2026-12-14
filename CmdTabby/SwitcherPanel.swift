@@ -26,7 +26,7 @@ final class SwitcherPanel: NSPanel {
         let visible = screen?.visibleFrame ?? .zero
         let metrics = currentMetrics()
         let style = CellStyle(font: preferences.fontDesign, textScale: preferences.textSize.scale,
-                              selection: preferences.selectionColor.color,
+                              selection: preferences.selectionColor,
                               radius: CGFloat(preferences.cornerRadius) * 0.65,
                               showNames: metrics.showNames, showTitles: metrics.showTitles)
 

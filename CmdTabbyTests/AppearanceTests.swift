@@ -64,7 +64,7 @@ struct AppearancePreferencesTests {
 
     @Test func defaultsKeepTheCurrentLook() {
         let p = Preferences(defaults: makeDefaults())
-        #expect(p.panelTheme == .glass && p.colorScheme == .system && p.selectionColor == .system)
+        #expect(p.panelTheme == .glass && p.colorScheme == .system && p.selectionColor == .glass)
         #expect(p.cornerRadius == 40 && p.itemSpacing == 0 && p.maxPerRow == 0)
         #expect(p.layoutStyle == .strip && p.panelPosition == .center)
         #expect(p.textSize == .medium && p.fontDesign == .system && p.showAppNames)
