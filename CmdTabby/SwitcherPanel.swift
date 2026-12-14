@@ -1,25 +1,9 @@
 import AppKit
 
-/// Non-activating Liquid Glass panel: a horizontal strip of large icons, one per window,
-/// with the app name and window title underneath (wraps to more rows when the screen is full).
+/// Non-activating panel listing windows, one cell per window. Look, layout and text follow `Preferences`.
 final class SwitcherPanel: NSPanel {
-    /// Sizes derived from the icon size and whether window titles are shown.
-    private struct Layout {
-        let icon: CGFloat
-        let showTitles: Bool
-
-        var cellWidth: CGFloat { icon + 36 }
-        var cellHeight: CGFloat { icon + (showTitles ? 60 : 38) }
-        var cellRadius: CGFloat { icon * 0.27 }
-        var panelRadius: CGFloat { icon * 0.42 }
-        let padding: CGFloat = 22
-        let screenMargin: CGFloat = 60
-    }
-
     private let preferences: Preferences
-    private let glass = NSGlassEffectView()
-    private let rowsStack = NSStackView()
-    private var cells: [CellView] = []
+    private var cells: [SwitcherCell] = []
 
     init(preferences: Preferences) {
         self.preferences = preferences
@@ -32,50 +16,112 @@ final class SwitcherPanel: NSPanel {
         level = .popUpMenu
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         hidesOnDeactivate = false
-
-        rowsStack.orientation = .vertical
-        rowsStack.alignment = .centerX
-        rowsStack.spacing = 6
-
-        glass.contentView = rowsStack
-        contentView = glass
     }
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
     func show(windows: [WindowItem], icons: [UInt32: NSImage], selected: Int) {
-        let layout = Layout(icon: preferences.iconSize.points, showTitles: preferences.showWindowTitles)
-        let visible = targetScreen()?.visibleFrame ?? .zero
+        let screen = targetScreen()
+        let visible = screen?.visibleFrame ?? .zero
+        let metrics = currentMetrics()
+        let style = CellStyle(font: preferences.fontDesign, textScale: preferences.textSize.scale,
+                              selection: preferences.selectionColor.color,
+                              radius: CGFloat(preferences.cornerRadius) * 0.65,
+                              showNames: metrics.showNames, showTitles: metrics.showTitles)
 
         sharingType = preferences.hideFromScreenSharing ? .none : .readOnly
         alphaValue = preferences.panelOpacity
-        glass.cornerRadius = layout.panelRadius
-        rowsStack.edgeInsets = NSEdgeInsets(top: layout.padding, left: layout.padding,
-                                            bottom: layout.padding, right: layout.padding)
+        appearance = preferences.colorScheme.appearance
 
-        let usable = visible.width - 2 * layout.screenMargin - 2 * layout.padding
-        let perRow = max(1, Int(usable / layout.cellWidth))
+        cells = windows.map { SwitcherCell.make(item: $0, icon: icons[$0.id], metrics: metrics, style: style) }
+        let content = makeContent(metrics: metrics, availableWidth: visible.width)
+        contentView = makeBackground(around: content)
 
-        cells = windows.map { CellView(item: $0, icon: icons[$0.id], layout: layout) }
-        rowsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for start in stride(from: 0, to: cells.count, by: perRow) {
-            let row = NSStackView(views: Array(cells[start..<min(start + perRow, cells.count)]))
-            row.orientation = .horizontal
-            row.spacing = 0
-            rowsStack.addArrangedSubview(row)
-        }
-        select(selected)
-
-        let size = rowsStack.fittingSize
-        setFrame(NSRect(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2,
+        let size = content.fittingSize
+        setFrame(NSRect(x: visible.midX - size.width / 2, y: originY(in: visible, height: size.height),
                         width: size.width, height: size.height), display: true)
+        select(selected)
         orderFrontRegardless()
+        invalidateShadow()
     }
 
     func select(_ index: Int) {
         for (i, c) in cells.enumerated() { c.isSelected = i == index }
     }
+
+    // MARK: Building
+
+    private func currentMetrics() -> PanelMetrics {
+        let isList = preferences.layoutStyle == .list
+        // A list with no text at all would be a column of identical-looking icons, so it always names the app.
+        let names = preferences.showAppNames || (isList && !preferences.showWindowTitles)
+        return PanelMetrics(isList: isList, icon: preferences.iconSize.points, textScale: preferences.textSize.scale,
+                            showNames: names, showTitles: preferences.showWindowTitles, spacing: preferences.itemSpacing)
+    }
+
+    private func makeContent(metrics: PanelMetrics, availableWidth: CGFloat) -> NSStackView {
+        let perRow = metrics.itemsPerRow(availableWidth: availableWidth, maxPerRow: preferences.maxPerRow)
+        let rows = NSStackView()
+        rows.orientation = .vertical
+        rows.alignment = .centerX
+        rows.spacing = metrics.isList ? max(metrics.spacing, 2) : 6 + metrics.spacing
+        rows.edgeInsets = NSEdgeInsets(top: metrics.padding, left: metrics.padding,
+                                       bottom: metrics.padding, right: metrics.padding)
+        for start in stride(from: 0, to: cells.count, by: perRow) {
+            let row = NSStackView(views: Array(cells[start..<min(start + perRow, cells.count)]))
+            row.orientation = .horizontal
+            row.spacing = metrics.spacing
+            rows.addArrangedSubview(row)
+        }
+        return rows
+    }
+
+    /// Wraps the content in the chosen theme's background.
+    private func makeBackground(around content: NSStackView) -> NSView {
+        let radius = CGFloat(preferences.cornerRadius)
+        switch preferences.panelTheme {
+        case .glass:
+            let glass = NSGlassEffectView()
+            glass.cornerRadius = radius
+            glass.contentView = content
+            return glass
+        case .frosted:
+            let effect = NSVisualEffectView()
+            effect.material = .hudWindow
+            effect.blendingMode = .behindWindow
+            effect.state = .active
+            round(effect, radius: radius)
+            pin(content, in: effect)
+            return effect
+        case .solid:
+            let solid = NSView()
+            solid.wantsLayer = true
+            solid.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+            round(solid, radius: radius)
+            pin(content, in: solid)
+            return solid
+        }
+    }
+
+    private func round(_ view: NSView, radius: CGFloat) {
+        view.wantsLayer = true
+        view.layer?.cornerRadius = radius
+        view.layer?.masksToBounds = true
+    }
+
+    private func pin(_ content: NSView, in container: NSView) {
+        content.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            content.topAnchor.constraint(equalTo: container.topAnchor),
+            content.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+        ])
+    }
+
+    // MARK: Placement
 
     private func targetScreen() -> NSScreen? {
         switch preferences.panelScreen {
@@ -86,78 +132,12 @@ final class SwitcherPanel: NSPanel {
         }
     }
 
-    // MARK: - Cell
-
-    private final class CellView: NSView {
-        var isSelected = false { didSet { updateAppearance() } }
-
-        init(item: WindowItem, icon: NSImage?, layout: Layout) {
-            super.init(frame: .zero)
-            wantsLayer = true
-            layer?.cornerRadius = layout.cellRadius
-            layer?.borderWidth = 1.5
-            translatesAutoresizingMaskIntoConstraints = false
-
-            let iconView = NSImageView(image: icon ?? NSImage())
-            iconView.imageScaling = .scaleProportionallyUpOrDown
-            iconView.translatesAutoresizingMaskIntoConstraints = false
-
-            let name = NSTextField(labelWithString: item.appName)
-            name.font = .systemFont(ofSize: 14, weight: .semibold)
-            name.alignment = .center
-            name.lineBreakMode = .byTruncatingTail
-
-            var views: [NSView] = [iconView, name]
-            if layout.showTitles { views.append(Self.detailLabel(for: item)) }
-
-            let stack = NSStackView(views: views)
-            stack.orientation = .vertical
-            stack.alignment = .centerX
-            stack.spacing = 4
-            stack.setCustomSpacing(8, after: iconView)
-            stack.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(stack)
-
-            let maxText = layout.cellWidth - 16
-            NSLayoutConstraint.activate([
-                widthAnchor.constraint(equalToConstant: layout.cellWidth),
-                heightAnchor.constraint(equalToConstant: layout.cellHeight),
-                iconView.widthAnchor.constraint(equalToConstant: layout.icon),
-                iconView.heightAnchor.constraint(equalToConstant: layout.icon),
-                name.widthAnchor.constraint(lessThanOrEqualToConstant: maxText),
-                stack.centerXAnchor.constraint(equalTo: centerXAnchor),
-                stack.topAnchor.constraint(equalTo: topAnchor, constant: 12),
-            ])
-            if layout.showTitles, let detail = views.last, detail !== name {
-                detail.widthAnchor.constraint(lessThanOrEqualToConstant: maxText).isActive = true
-            }
-            updateAppearance()
-        }
-
-        required init?(coder: NSCoder) { fatalError("not used") }
-
-        /// Window title, prefixed with an "eye.slash" glyph when the window is minimized or its app is hidden.
-        private static func detailLabel(for item: WindowItem) -> NSTextField {
-            let text = NSMutableAttributedString()
-            if item.isMinimized || item.isAppHidden {
-                let attachment = NSTextAttachment()
-                attachment.image = NSImage(systemSymbolName: "eye.slash", accessibilityDescription: "Hidden")?
-                    .withSymbolConfiguration(.init(pointSize: 11, weight: .regular))
-                text.append(NSAttributedString(attachment: attachment))
-                text.append(NSAttributedString(string: " "))
-            }
-            text.append(NSAttributedString(string: item.title))
-            let label = NSTextField(labelWithAttributedString: text)
-            label.font = .systemFont(ofSize: 12)
-            label.textColor = .secondaryLabelColor
-            label.alignment = .center
-            label.lineBreakMode = .byTruncatingTail
-            return label
-        }
-
-        private func updateAppearance() {
-            layer?.backgroundColor = isSelected ? NSColor.white.withAlphaComponent(0.16).cgColor : NSColor.clear.cgColor
-            layer?.borderColor = isSelected ? NSColor.white.withAlphaComponent(0.35).cgColor : NSColor.clear.cgColor
+    private func originY(in visible: NSRect, height: CGFloat) -> CGFloat {
+        let edgeMargin: CGFloat = 80
+        switch preferences.panelPosition {
+        case .top: return visible.maxY - edgeMargin - height
+        case .center: return visible.midY - height / 2
+        case .bottom: return visible.minY + edgeMargin
         }
     }
 }

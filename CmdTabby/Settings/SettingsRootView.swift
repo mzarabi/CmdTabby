@@ -39,7 +39,12 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         switch self {
         case .general: "permission accessibility access launch login startup dock menu bar show visibility"
         case .switcher: "shortcut keybind keybinding hotkey rebind change key delay tap hold show minimized hidden windows shortcuts keys tab close minimize quit hide"
-        case .appearance: "size icon opacity transparent glass titles screen display pointer primary screen sharing recording privacy"
+        case .appearance:
+            """
+            theme glass frosted solid dark light color accent selection corner radius opacity transparent \
+            layout list strip grid icon size spacing wrap position top bottom center screen display pointer \
+            primary text font names titles sharing recording privacy preview reset
+            """
         case .apps: "apps rules pinned pin always never show hide exclude ignore skip add app order"
         case .about: "version"
         }

@@ -50,12 +50,18 @@ final class Preferences {
     static let shared = Preferences()
     static let showDelayRange = 0.0...0.5
     static let opacityRange = 0.5...1.0
+    static let cornerRadiusRange = 0.0...50.0
+    static let itemSpacingRange = 0.0...24.0
+    /// Choices for "Wrap after". 0 means as many as fit the screen.
+    static let maxPerRowChoices = [0, 4, 5, 6, 7, 8, 10, 12]
 
     @ObservationIgnored private let defaults: UserDefaults
     /// Called after `appVisibility` changes so the app can add or remove its menu bar item and Dock icon.
     @ObservationIgnored var onAppVisibilityChange: () -> Void = {}
     /// Called after either shortcut changes or recording starts/stops, so the event tap can pick up the new bindings.
     @ObservationIgnored var onShortcutsChange: () -> Void = {}
+    /// Asked for by the Appearance page's Preview button.
+    @ObservationIgnored var onPreview: () -> Void = {}
 
     var switchShortcut: Shortcut {
         didSet {
@@ -97,6 +103,29 @@ final class Preferences {
             defaults.set(panelOpacity, forKey: Keys.panelOpacity)
         }
     }
+    var panelTheme: PanelTheme { didSet { defaults.set(panelTheme.rawValue, forKey: Keys.panelTheme) } }
+    var colorScheme: ColorSchemeOverride { didSet { defaults.set(colorScheme.rawValue, forKey: Keys.colorScheme) } }
+    var selectionColor: SelectionColor { didSet { defaults.set(selectionColor.rawValue, forKey: Keys.selectionColor) } }
+    var cornerRadius: Double {
+        didSet {
+            let clamped = Self.cornerRadiusRange.clamp(cornerRadius)
+            if clamped != cornerRadius { cornerRadius = clamped; return }
+            defaults.set(cornerRadius, forKey: Keys.cornerRadius)
+        }
+    }
+    var layoutStyle: LayoutStyle { didSet { defaults.set(layoutStyle.rawValue, forKey: Keys.layoutStyle) } }
+    var itemSpacing: Double {
+        didSet {
+            let clamped = Self.itemSpacingRange.clamp(itemSpacing)
+            if clamped != itemSpacing { itemSpacing = clamped; return }
+            defaults.set(itemSpacing, forKey: Keys.itemSpacing)
+        }
+    }
+    var maxPerRow: Int { didSet { defaults.set(maxPerRow, forKey: Keys.maxPerRow) } }
+    var panelPosition: PanelPosition { didSet { defaults.set(panelPosition.rawValue, forKey: Keys.panelPosition) } }
+    var textSize: TextSize { didSet { defaults.set(textSize.rawValue, forKey: Keys.textSize) } }
+    var fontDesign: FontDesign { didSet { defaults.set(fontDesign.rawValue, forKey: Keys.fontDesign) } }
+    var showAppNames: Bool { didSet { defaults.set(showAppNames, forKey: Keys.showAppNames) } }
     var panelScreen: PanelScreen { didSet { defaults.set(panelScreen.rawValue, forKey: Keys.panelScreen) } }
     var hideFromScreenSharing: Bool { didSet { defaults.set(hideFromScreenSharing, forKey: Keys.hideFromScreenSharing) } }
     var appVisibility: AppVisibility {
@@ -121,12 +150,42 @@ final class Preferences {
         iconSize = Self.option(defaults, Keys.iconSize, default: .medium)
         showWindowTitles = defaults.object(forKey: Keys.showWindowTitles) as? Bool ?? true
         panelOpacity = Self.opacityRange.clamp(defaults.object(forKey: Keys.panelOpacity) as? Double ?? 1)
+        panelTheme = Self.option(defaults, Keys.panelTheme, default: .glass)
+        colorScheme = Self.option(defaults, Keys.colorScheme, default: .system)
+        selectionColor = Self.option(defaults, Keys.selectionColor, default: .system)
+        cornerRadius = Self.cornerRadiusRange.clamp(defaults.object(forKey: Keys.cornerRadius) as? Double ?? 40)
+        layoutStyle = Self.option(defaults, Keys.layoutStyle, default: .strip)
+        itemSpacing = Self.itemSpacingRange.clamp(defaults.object(forKey: Keys.itemSpacing) as? Double ?? 0)
+        let savedMax = defaults.object(forKey: Keys.maxPerRow) as? Int ?? 0
+        maxPerRow = Self.maxPerRowChoices.contains(savedMax) ? savedMax : 0
+        panelPosition = Self.option(defaults, Keys.panelPosition, default: .center)
+        textSize = Self.option(defaults, Keys.textSize, default: .medium)
+        fontDesign = Self.option(defaults, Keys.fontDesign, default: .system)
+        showAppNames = defaults.object(forKey: Keys.showAppNames) as? Bool ?? true
         panelScreen = Self.option(defaults, Keys.panelScreen, default: .mouse)
         hideFromScreenSharing = defaults.object(forKey: Keys.hideFromScreenSharing) as? Bool ?? true
         appVisibility = Self.option(defaults, Keys.appVisibility, default: .menuBar)
         switchShortcut = defaults.string(forKey: Keys.switchShortcut).flatMap(Shortcut.init(encoded:)) ?? .defaultSwitch
         appWindowsShortcut = defaults.string(forKey: Keys.appWindowsShortcut).flatMap(Shortcut.init(encoded:))
             ?? .defaultAppWindows
+    }
+
+    /// Puts the look, layout and text settings back to their defaults. Screen and privacy are left alone.
+    func resetAppearance() {
+        panelTheme = .glass
+        colorScheme = .system
+        selectionColor = .system
+        cornerRadius = 40
+        panelOpacity = 1
+        layoutStyle = .strip
+        iconSize = .medium
+        itemSpacing = 0
+        maxPerRow = 0
+        panelPosition = .center
+        textSize = .medium
+        fontDesign = .system
+        showAppNames = true
+        showWindowTitles = true
     }
 
     /// Reads the saved rules. Apps excluded by the old on/off list become `.never` rules once.
@@ -156,6 +215,17 @@ final class Preferences {
         static let showWindowTitles = "showWindowTitles"
         static let panelOpacity = "panelOpacity"
         static let panelScreen = "panelScreen"
+        static let panelTheme = "panelTheme"
+        static let colorScheme = "colorScheme"
+        static let selectionColor = "selectionColor"
+        static let cornerRadius = "cornerRadius"
+        static let layoutStyle = "layoutStyle"
+        static let itemSpacing = "itemSpacing"
+        static let maxPerRow = "maxPerRow"
+        static let panelPosition = "panelPosition"
+        static let textSize = "textSize"
+        static let fontDesign = "fontDesign"
+        static let showAppNames = "showAppNames"
         static let hideFromScreenSharing = "hideFromScreenSharing"
         static let appVisibility = "appVisibility"
         static let switchShortcut = "switchShortcut"

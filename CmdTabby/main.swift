@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         applyVisibility()
 
         tap = HotkeyTap { [controller] cmd in controller.handle(cmd) }
+        preferences.onPreview = { [controller] in controller.preview() }
         preferences.onShortcutsChange = { [weak self] in self?.pushShortcuts() }
         pushShortcuts()
         startWhenTrusted()
