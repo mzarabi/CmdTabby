@@ -1,0 +1,82 @@
+import AppKit
+import ApplicationServices
+
+/// A window plus the live Accessibility handle used to act on it.
+struct LiveWindow {
+    let item: WindowItem
+    let ax: AXUIElement
+    let app: NSRunningApplication
+}
+
+@MainActor
+final class WindowCatalog {
+    private(set) var mru = MRUList()
+
+    /// Enumerates all standard windows (one entry per window, not per app) on the current Space.
+    func snapshot(onlyPID: pid_t? = nil) -> [LiveWindow] {
+        var result: [LiveWindow] = []
+        let myPID = ProcessInfo.processInfo.processIdentifier
+
+        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+            if app.processIdentifier == myPID { continue }
+            if let onlyPID, app.processIdentifier != onlyPID { continue }
+
+            let axApp = AXUIElementCreateApplication(app.processIdentifier)
+            AXUIElementSetMessagingTimeout(axApp, 0.25)
+            var value: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(axApp, kAXWindowsAttribute as CFString, &value) == .success,
+                  let windows = value as? [AXUIElement] else { continue }
+
+            for win in windows {
+                guard isSwitchable(win), let id = windowID(of: win) else { continue }
+                let item = WindowItem(
+                    id: id,
+                    pid: app.processIdentifier,
+                    appName: app.localizedName ?? "App",
+                    title: string(win, kAXTitleAttribute) ?? "",
+                    isMinimized: bool(win, kAXMinimizedAttribute) ?? false
+                )
+                result.append(LiveWindow(item: item, ax: win, app: app))
+            }
+        }
+
+        let ordered = mru.order(items: result.map(\.item), zOrder: onScreenZOrder())
+        let byID = Dictionary(result.map { ($0.item.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let live = ordered.compactMap { byID[$0.id] }
+        if onlyPID == nil { mru.replace(with: live.map(\.item.id)) }
+        return live
+    }
+
+    func didActivate(_ id: UInt32) { mru.bump(id) }
+
+    // MARK: helpers
+
+    private func isSwitchable(_ win: AXUIElement) -> Bool {
+        guard string(win, kAXRoleAttribute) == kAXWindowRole else { return false }
+        let sub = string(win, kAXSubroleAttribute)
+        return sub == kAXStandardWindowSubrole || sub == kAXDialogSubrole
+    }
+
+    /// CGWindowIDs of normal-layer on-screen windows, front to back.
+    private func onScreenZOrder() -> [UInt32] {
+        let opts: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        guard let list = CGWindowListCopyWindowInfo(opts, kCGNullWindowID) as? [[String: Any]] else { return [] }
+        return list.compactMap { info in
+            guard (info[kCGWindowLayer as String] as? Int) == 0,
+                  let n = info[kCGWindowNumber as String] as? UInt32 else { return nil }
+            return n
+        }
+    }
+}
+
+func string(_ el: AXUIElement, _ attr: String) -> String? {
+    var v: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(el, attr as CFString, &v) == .success else { return nil }
+    return v as? String
+}
+
+func bool(_ el: AXUIElement, _ attr: String) -> Bool? {
+    var v: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(el, attr as CFString, &v) == .success else { return nil }
+    return (v as? Bool) ?? (v as? NSNumber)?.boolValue
+}
