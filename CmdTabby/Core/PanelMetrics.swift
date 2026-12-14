@@ -1,0 +1,60 @@
+import CoreGraphics
+
+/// Sizes of the switcher panel's cells, derived from the appearance settings.
+/// Pure geometry, so it can be unit tested without any UI.
+public struct PanelMetrics: Equatable {
+    public var isList: Bool
+    /// The strip's icon size in points. The list uses half of it.
+    public var icon: CGFloat
+    public var textScale: CGFloat
+    public var showNames: Bool
+    public var showTitles: Bool
+    public var spacing: CGFloat
+
+    public let padding: CGFloat = 22
+    public let screenMargin: CGFloat = 60
+
+    public init(isList: Bool, icon: CGFloat, textScale: CGFloat = 1, showNames: Bool = true,
+                showTitles: Bool = true, spacing: CGFloat = 0) {
+        self.isList = isList
+        self.icon = icon
+        self.textScale = textScale
+        self.showNames = showNames
+        self.showTitles = showTitles
+        self.spacing = spacing
+    }
+
+    // MARK: Strip
+
+    public var stripCellWidth: CGFloat { icon + 36 }
+
+    public var stripCellHeight: CGFloat {
+        let labels = [showNames ? 17 * textScale : nil, showTitles ? 15 * textScale : nil].compactMap { $0 }
+        guard !labels.isEmpty else { return 12 + icon + 12 }
+        let gaps = CGFloat(labels.count - 1) * 4
+        return 12 + icon + 8 + labels.reduce(0, +) + gaps + 4
+    }
+
+    // MARK: List
+
+    public var listIcon: CGFloat { icon / 2 }
+    public var listRowWidth: CGFloat { 400 * textScale }
+
+    public var listRowHeight: CGFloat {
+        let text: CGFloat = (showNames && showTitles) ? 36 * textScale : 22 * textScale
+        return max(listIcon, text) + 16
+    }
+
+    // MARK: Both
+
+    public var cellWidth: CGFloat { isList ? listRowWidth : stripCellWidth }
+    public var cellHeight: CGFloat { isList ? listRowHeight : stripCellHeight }
+
+    /// How many cells go on one row. The list is always one per row.
+    public func itemsPerRow(availableWidth: CGFloat, maxPerRow: Int) -> Int {
+        guard !isList else { return 1 }
+        let usable = availableWidth - 2 * screenMargin - 2 * padding
+        let fits = max(1, Int((usable + spacing) / (cellWidth + spacing)))
+        return maxPerRow > 0 ? max(1, min(maxPerRow, fits)) : fits
+    }
+}
