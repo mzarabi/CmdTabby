@@ -4,18 +4,23 @@ import Foundation
 public struct WindowFilter: Equatable {
     public var includeMinimized: Bool
     public var includeHiddenApps: Bool
-    public var excludedBundleIDs: Set<String>
+    public var rules: [String: AppSwitchRule]
 
-    public init(includeMinimized: Bool = true, includeHiddenApps: Bool = true, excludedBundleIDs: Set<String> = []) {
+    public init(includeMinimized: Bool = true, includeHiddenApps: Bool = true, rules: [String: AppSwitchRule] = [:]) {
         self.includeMinimized = includeMinimized
         self.includeHiddenApps = includeHiddenApps
-        self.excludedBundleIDs = excludedBundleIDs
+        self.rules = rules
     }
 
     public func accepts(_ item: WindowItem) -> Bool {
-        if let id = item.bundleID, excludedBundleIDs.contains(id) { return false }
+        if let id = item.bundleID, rules[id] == .never { return false }
         if item.isMinimized && !includeMinimized { return false }
         if item.isAppHidden && !includeHiddenApps { return false }
         return true
+    }
+
+    /// Bundle IDs of apps that should be listed even with no windows.
+    public var alwaysShown: [String] {
+        rules.filter { $0.value == .always }.map(\.key).sorted()
     }
 }

@@ -20,11 +20,18 @@ struct WindowFilterTests {
         #expect(filter.accepts(item()))
     }
 
-    @Test func dropsExcludedApps() {
-        let filter = WindowFilter(excludedBundleIDs: ["com.example.app"])
+    @Test func dropsNeverApps() {
+        let filter = WindowFilter(rules: ["com.example.app": .never])
         #expect(!filter.accepts(item()))
         #expect(filter.accepts(item(bundle: "com.other")))
         #expect(filter.accepts(item(bundle: nil)))
+    }
+
+    @Test func keepsAlwaysAndWithWindowsApps() {
+        let filter = WindowFilter(rules: ["com.a": .always, "com.b": .withWindows, "com.c": .never])
+        #expect(filter.accepts(item(bundle: "com.a")))
+        #expect(filter.accepts(item(bundle: "com.b")))
+        #expect(filter.alwaysShown == ["com.a"])
     }
 }
 
@@ -43,7 +50,7 @@ struct PreferencesTests {
         #expect(prefs.iconSize == .medium)
         #expect(prefs.panelOpacity == 1)
         #expect(prefs.includeMinimized && prefs.includeHiddenApps && prefs.hideFromScreenSharing)
-        #expect(prefs.excludedApps.isEmpty)
+        #expect(prefs.appRules.isEmpty && prefs.pinnedApps.isEmpty)
         #expect(prefs.appVisibility == .menuBar)
     }
 
@@ -51,12 +58,14 @@ struct PreferencesTests {
         let defaults = makeDefaults()
         let prefs = Preferences(defaults: defaults)
         prefs.iconSize = .large
-        prefs.excludedApps = ["com.a", "com.b"]
+        prefs.appRules = ["com.a": .never, "com.b": .always]
+        prefs.pinnedApps = ["com.b", "com.a"]
         prefs.includeMinimized = false
 
         let reloaded = Preferences(defaults: defaults)
         #expect(reloaded.iconSize == .large)
-        #expect(reloaded.excludedApps == ["com.a", "com.b"])
+        #expect(reloaded.appRules == ["com.a": .never, "com.b": .always])
+        #expect(reloaded.pinnedApps == ["com.b", "com.a"])
         #expect(!reloaded.includeMinimized)
     }
 
@@ -71,8 +80,23 @@ struct PreferencesTests {
     @Test func buildsWindowFilterFromPreferences() {
         let prefs = Preferences(defaults: makeDefaults())
         prefs.includeHiddenApps = false
-        prefs.excludedApps = ["com.x"]
-        #expect(prefs.windowFilter == WindowFilter(includeMinimized: true, includeHiddenApps: false, excludedBundleIDs: ["com.x"]))
+        prefs.appRules = ["com.x": .never]
+        #expect(prefs.windowFilter == WindowFilter(includeMinimized: true, includeHiddenApps: false, rules: ["com.x": .never]))
+    }
+
+    @Test func migratesOldExcludedApps() {
+        let defaults = makeDefaults()
+        defaults.set(["com.old", "com.older"], forKey: "excludedApps")
+        let prefs = Preferences(defaults: defaults)
+        #expect(prefs.appRules == ["com.old": .never, "com.older": .never])
+        #expect(defaults.stringArray(forKey: "excludedApps") == nil)
+        #expect(Preferences(defaults: defaults).appRules == prefs.appRules)
+    }
+
+    @Test func ignoresCorruptRules() {
+        let defaults = makeDefaults()
+        defaults.set(["com.a": "bogus", "com.b": "always"], forKey: "appRules")
+        #expect(Preferences(defaults: defaults).appRules == ["com.b": .always])
     }
 
     @Test func appVisibilityCallsBack() {
