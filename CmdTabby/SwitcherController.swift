@@ -4,14 +4,18 @@ import AppKit
 /// delay (a quick tap switches with no UI), and raises the selection on commit.
 @MainActor
 final class SwitcherController {
+    private let preferences: Preferences
     private let catalog = WindowCatalog()
-    private let panel = SwitcherPanel()
+    private let panel: SwitcherPanel
     private var windows: [LiveWindow] = []
     private var selection = Selection()
     private var isOpen = false
     private var showTask: Task<Void, Never>?
 
-    private let showDelay: Duration = .milliseconds(120)
+    init(preferences: Preferences) {
+        self.preferences = preferences
+        self.panel = SwitcherPanel(preferences: preferences)
+    }
 
     func handle(_ cmd: SwitcherCommand) {
         switch cmd {
@@ -38,14 +42,14 @@ final class SwitcherController {
 
     private func begin(reverse: Bool, currentAppOnly: Bool) {
         let onlyPID = currentAppOnly ? NSWorkspace.shared.frontmostApplication?.processIdentifier : nil
-        windows = catalog.snapshot(onlyPID: onlyPID)
+        windows = catalog.snapshot(onlyPID: onlyPID, filter: preferences.windowFilter)
         guard !windows.isEmpty else { return }
         selection.start(count: windows.count, reverse: reverse)
         isOpen = true
 
         showTask?.cancel()
         showTask = Task { [weak self] in
-            try? await Task.sleep(for: self?.showDelay ?? .milliseconds(120))
+            try? await Task.sleep(for: .seconds(self?.preferences.showDelay ?? 0.12))
             guard !Task.isCancelled, let self, self.isOpen else { return }
             self.presentPanel()
         }

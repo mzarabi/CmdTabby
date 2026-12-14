@@ -3,20 +3,26 @@ import AppKit
 /// Non-activating Liquid Glass panel: a horizontal strip of large icons, one per window,
 /// with the app name and window title underneath (wraps to more rows when the screen is full).
 final class SwitcherPanel: NSPanel {
-    private enum Metrics {
-        static let cellWidth: CGFloat = 132
-        static let cellHeight: CGFloat = 156
-        static let iconSize: CGFloat = 96
-        static let padding: CGFloat = 22
-        static let cornerRadius: CGFloat = 40
-        static let screenMargin: CGFloat = 60
+    /// Sizes derived from the icon size and whether window titles are shown.
+    private struct Layout {
+        let icon: CGFloat
+        let showTitles: Bool
+
+        var cellWidth: CGFloat { icon + 36 }
+        var cellHeight: CGFloat { icon + (showTitles ? 60 : 38) }
+        var cellRadius: CGFloat { icon * 0.27 }
+        var panelRadius: CGFloat { icon * 0.42 }
+        let padding: CGFloat = 22
+        let screenMargin: CGFloat = 60
     }
 
+    private let preferences: Preferences
     private let glass = NSGlassEffectView()
     private let rowsStack = NSStackView()
     private var cells: [CellView] = []
 
-    init() {
+    init(preferences: Preferences) {
+        self.preferences = preferences
         super.init(contentRect: .zero,
                    styleMask: [.borderless, .nonactivatingPanel],
                    backing: .buffered, defer: true)
@@ -26,15 +32,11 @@ final class SwitcherPanel: NSPanel {
         level = .popUpMenu
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         hidesOnDeactivate = false
-        sharingType = .none // hidden from screen sharing/recording
 
         rowsStack.orientation = .vertical
         rowsStack.alignment = .centerX
         rowsStack.spacing = 6
-        rowsStack.edgeInsets = NSEdgeInsets(top: Metrics.padding, left: Metrics.padding,
-                                            bottom: Metrics.padding, right: Metrics.padding)
 
-        glass.cornerRadius = Metrics.cornerRadius
         glass.contentView = rowsStack
         contentView = glass
     }
@@ -43,13 +45,19 @@ final class SwitcherPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 
     func show(windows: [WindowItem], icons: [UInt32: NSImage], selected: Int) {
-        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
-        let visible = screen?.visibleFrame ?? .zero
+        let layout = Layout(icon: preferences.iconSize.points, showTitles: preferences.showWindowTitles)
+        let visible = targetScreen()?.visibleFrame ?? .zero
 
-        let usable = visible.width - 2 * Metrics.screenMargin - 2 * Metrics.padding
-        let perRow = max(1, Int(usable / Metrics.cellWidth))
+        sharingType = preferences.hideFromScreenSharing ? .none : .readOnly
+        alphaValue = preferences.panelOpacity
+        glass.cornerRadius = layout.panelRadius
+        rowsStack.edgeInsets = NSEdgeInsets(top: layout.padding, left: layout.padding,
+                                            bottom: layout.padding, right: layout.padding)
 
-        cells = windows.map { CellView(item: $0, icon: icons[$0.id]) }
+        let usable = visible.width - 2 * layout.screenMargin - 2 * layout.padding
+        let perRow = max(1, Int(usable / layout.cellWidth))
+
+        cells = windows.map { CellView(item: $0, icon: icons[$0.id], layout: layout) }
         rowsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for start in stride(from: 0, to: cells.count, by: perRow) {
             let row = NSStackView(views: Array(cells[start..<min(start + perRow, cells.count)]))
@@ -69,15 +77,24 @@ final class SwitcherPanel: NSPanel {
         for (i, c) in cells.enumerated() { c.isSelected = i == index }
     }
 
+    private func targetScreen() -> NSScreen? {
+        switch preferences.panelScreen {
+        case .primary:
+            NSScreen.screens.first
+        case .mouse:
+            NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
+        }
+    }
+
     // MARK: - Cell
 
     private final class CellView: NSView {
         var isSelected = false { didSet { updateAppearance() } }
 
-        init(item: WindowItem, icon: NSImage?) {
+        init(item: WindowItem, icon: NSImage?, layout: Layout) {
             super.init(frame: .zero)
             wantsLayer = true
-            layer?.cornerRadius = 26
+            layer?.cornerRadius = layout.cellRadius
             layer?.borderWidth = 1.5
             translatesAutoresizingMaskIntoConstraints = false
 
@@ -90,9 +107,10 @@ final class SwitcherPanel: NSPanel {
             name.alignment = .center
             name.lineBreakMode = .byTruncatingTail
 
-            let detail = Self.detailLabel(for: item)
+            var views: [NSView] = [iconView, name]
+            if layout.showTitles { views.append(Self.detailLabel(for: item)) }
 
-            let stack = NSStackView(views: [iconView, name, detail])
+            let stack = NSStackView(views: views)
             stack.orientation = .vertical
             stack.alignment = .centerX
             stack.spacing = 4
@@ -100,16 +118,19 @@ final class SwitcherPanel: NSPanel {
             stack.translatesAutoresizingMaskIntoConstraints = false
             addSubview(stack)
 
+            let maxText = layout.cellWidth - 16
             NSLayoutConstraint.activate([
-                widthAnchor.constraint(equalToConstant: Metrics.cellWidth),
-                heightAnchor.constraint(equalToConstant: Metrics.cellHeight),
-                iconView.widthAnchor.constraint(equalToConstant: Metrics.iconSize),
-                iconView.heightAnchor.constraint(equalToConstant: Metrics.iconSize),
-                name.widthAnchor.constraint(lessThanOrEqualToConstant: Metrics.cellWidth - 16),
-                detail.widthAnchor.constraint(lessThanOrEqualToConstant: Metrics.cellWidth - 16),
+                widthAnchor.constraint(equalToConstant: layout.cellWidth),
+                heightAnchor.constraint(equalToConstant: layout.cellHeight),
+                iconView.widthAnchor.constraint(equalToConstant: layout.icon),
+                iconView.heightAnchor.constraint(equalToConstant: layout.icon),
+                name.widthAnchor.constraint(lessThanOrEqualToConstant: maxText),
                 stack.centerXAnchor.constraint(equalTo: centerXAnchor),
                 stack.topAnchor.constraint(equalTo: topAnchor, constant: 12),
             ])
+            if layout.showTitles, let detail = views.last, detail !== name {
+                detail.widthAnchor.constraint(lessThanOrEqualToConstant: maxText).isActive = true
+            }
             updateAppearance()
         }
 

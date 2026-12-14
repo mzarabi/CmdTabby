@@ -13,7 +13,7 @@ final class WindowCatalog {
     private(set) var mru = MRUList()
 
     /// Enumerates all standard windows (one entry per window, not per app) on the current Space.
-    func snapshot(onlyPID: pid_t? = nil) -> [LiveWindow] {
+    func snapshot(onlyPID: pid_t? = nil, filter: WindowFilter = WindowFilter()) -> [LiveWindow] {
         var result: [LiveWindow] = []
         let myPID = ProcessInfo.processInfo.processIdentifier
 
@@ -35,8 +35,10 @@ final class WindowCatalog {
                     appName: app.localizedName ?? "App",
                     title: string(win, kAXTitleAttribute) ?? "",
                     isMinimized: bool(win, kAXMinimizedAttribute) ?? false,
-                    isAppHidden: app.isHidden
+                    isAppHidden: app.isHidden,
+                    bundleID: app.bundleIdentifier
                 )
+                guard filter.accepts(item) else { continue }
                 result.append(LiveWindow(item: item, ax: win, app: app))
             }
         }
