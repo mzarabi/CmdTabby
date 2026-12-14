@@ -152,7 +152,7 @@ final class Preferences {
         panelOpacity = Self.opacityRange.clamp(defaults.object(forKey: Keys.panelOpacity) as? Double ?? 1)
         panelTheme = Self.option(defaults, Keys.panelTheme, default: .glass)
         colorScheme = Self.option(defaults, Keys.colorScheme, default: .system)
-        selectionColor = Self.option(defaults, Keys.selectionColor, default: .system)
+        selectionColor = Self.option(defaults, Keys.selectionColor, default: .glass)
         cornerRadius = Self.cornerRadiusRange.clamp(defaults.object(forKey: Keys.cornerRadius) as? Double ?? 40)
         layoutStyle = Self.option(defaults, Keys.layoutStyle, default: .strip)
         itemSpacing = Self.itemSpacingRange.clamp(defaults.object(forKey: Keys.itemSpacing) as? Double ?? 0)
@@ -174,7 +174,7 @@ final class Preferences {
     func resetAppearance() {
         panelTheme = .glass
         colorScheme = .system
-        selectionColor = .system
+        selectionColor = .glass
         cornerRadius = 40
         panelOpacity = 1
         layoutStyle = .strip
