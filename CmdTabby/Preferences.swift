@@ -54,6 +54,24 @@ final class Preferences {
     @ObservationIgnored private let defaults: UserDefaults
     /// Called after `appVisibility` changes so the app can add or remove its menu bar item and Dock icon.
     @ObservationIgnored var onAppVisibilityChange: () -> Void = {}
+    /// Called after either shortcut changes or recording starts/stops, so the event tap can pick up the new bindings.
+    @ObservationIgnored var onShortcutsChange: () -> Void = {}
+
+    var switchShortcut: Shortcut {
+        didSet {
+            defaults.set(switchShortcut.encoded, forKey: Keys.switchShortcut)
+            onShortcutsChange()
+        }
+    }
+    var appWindowsShortcut: Shortcut {
+        didSet {
+            defaults.set(appWindowsShortcut.encoded, forKey: Keys.appWindowsShortcut)
+            onShortcutsChange()
+        }
+    }
+    /// True while a shortcut field is waiting for a key press. The switcher is turned off meanwhile,
+    /// so pressing the current shortcut doesn't open it.
+    var isRecordingShortcut = false { didSet { onShortcutsChange() } }
 
     var showDelay: Double {
         didSet {
@@ -100,6 +118,9 @@ final class Preferences {
         panelScreen = Self.option(defaults, Keys.panelScreen, default: .mouse)
         hideFromScreenSharing = defaults.object(forKey: Keys.hideFromScreenSharing) as? Bool ?? true
         appVisibility = Self.option(defaults, Keys.appVisibility, default: .menuBar)
+        switchShortcut = defaults.string(forKey: Keys.switchShortcut).flatMap(Shortcut.init(encoded:)) ?? .defaultSwitch
+        appWindowsShortcut = defaults.string(forKey: Keys.appWindowsShortcut).flatMap(Shortcut.init(encoded:))
+            ?? .defaultAppWindows
     }
 
     private static func option<T: RawRepresentable<String>>(_ defaults: UserDefaults, _ key: String, default value: T) -> T {
@@ -117,6 +138,8 @@ final class Preferences {
         static let panelScreen = "panelScreen"
         static let hideFromScreenSharing = "hideFromScreenSharing"
         static let appVisibility = "appVisibility"
+        static let switchShortcut = "switchShortcut"
+        static let appWindowsShortcut = "appWindowsShortcut"
     }
 }
 

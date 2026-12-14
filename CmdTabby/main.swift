@@ -17,6 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         applyVisibility()
 
         tap = HotkeyTap { [controller] cmd in controller.handle(cmd) }
+        preferences.onShortcutsChange = { [weak self] in self?.pushShortcuts() }
+        pushShortcuts()
         startWhenTrusted()
     }
 
@@ -25,6 +27,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showSettings()
         return true
+    }
+
+    private func pushShortcuts() {
+        let recording = preferences.isRecordingShortcut
+        tap.update(next: recording ? nil : preferences.switchShortcut,
+                   appWindows: recording ? nil : preferences.appWindowsShortcut)
     }
 
     @objc private func showSettings() { settings.show() }
