@@ -53,7 +53,7 @@ class SwitcherCell: NSView {
     }
 
     /// How far the outline sits outside the icon.
-    private static let ringOutset: CGFloat = 5
+    private static let ringOutset: CGFloat = 6
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
@@ -63,7 +63,7 @@ class SwitcherCell: NSView {
     private func updateAppearance() {
         updateOutline()
         nameField?.textColor = isSelected ? .labelColor : .secondaryLabelColor
-        titleField?.textColor = isSelected ? .labelColor : .tertiaryLabelColor
+        titleField?.textColor = isSelected ? NSColor.labelColor.withAlphaComponent(0.75) : .secondaryLabelColor
     }
 
     /// Glass: a translucent fill with a thin bright edge and a soft glow. Otherwise: a solid colored ring.
@@ -82,14 +82,15 @@ class SwitcherCell: NSView {
             layer.shadowOpacity = 0
             return
         }
+        // A thin, soft ring floating just outside the icon: almost no fill, a gentle glow.
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let tint = dark ? NSColor.white : NSColor.black
-        layer.borderWidth = 1.5
-        layer.borderColor = (dark ? NSColor.white.withAlphaComponent(0.6) : NSColor.white.withAlphaComponent(0.9)).cgColor
-        layer.backgroundColor = tint.withAlphaComponent(dark ? 0.16 : 0.1).cgColor
-        layer.shadowColor = (dark ? NSColor.white : NSColor.black).cgColor
-        layer.shadowOpacity = dark ? 0.45 : 0.25
-        layer.shadowRadius = 10
+        let edge = dark ? NSColor.white : NSColor.black
+        layer.borderWidth = 2
+        layer.borderColor = edge.withAlphaComponent(dark ? 0.4 : 0.3).cgColor
+        layer.backgroundColor = edge.withAlphaComponent(dark ? 0.05 : 0.04).cgColor
+        layer.shadowColor = edge.cgColor
+        layer.shadowOpacity = dark ? 0.35 : 0.2
+        layer.shadowRadius = 8
         layer.shadowOffset = .zero
     }
 
