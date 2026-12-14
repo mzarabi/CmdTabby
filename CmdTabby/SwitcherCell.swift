@@ -11,18 +11,18 @@ struct CellStyle {
 }
 
 /// One window in the switcher: an icon with labels, as a tile (strip) or a row (list).
+/// Selection is shown by an outline around the icon and a brighter app name, not by highlighting the whole cell.
 class SwitcherCell: NSView {
     var isSelected = false { didSet { updateAppearance() } }
     private let style: CellStyle
+    private var outline: NSView?
+    private var nameField: NSTextField?
+    private var titleField: NSTextField?
 
-    fileprivate init(style: CellStyle, radius: CGFloat) {
+    fileprivate init(style: CellStyle) {
         self.style = style
         super.init(frame: .zero)
-        wantsLayer = true
-        layer?.cornerRadius = radius
-        layer?.borderWidth = 1.5
         translatesAutoresizingMaskIntoConstraints = false
-        updateAppearance()
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -33,9 +33,33 @@ class SwitcherCell: NSView {
             : StripCell(item: item, icon: icon, metrics: metrics, style: style)
     }
 
+    /// Call once, after the subviews are in place.
+    fileprivate func finishSetup(icon: NSView, iconSize: CGFloat, name: NSTextField?, title: NSTextField?) {
+        let ring = NSView()
+        ring.wantsLayer = true
+        ring.layer?.borderWidth = 3
+        ring.layer?.cornerRadius = min(style.radius, (iconSize + 2 * Self.ringOutset) / 2)
+        ring.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(ring, positioned: .below, relativeTo: icon)
+        NSLayoutConstraint.activate([
+            ring.leadingAnchor.constraint(equalTo: icon.leadingAnchor, constant: -Self.ringOutset),
+            ring.trailingAnchor.constraint(equalTo: icon.trailingAnchor, constant: Self.ringOutset),
+            ring.topAnchor.constraint(equalTo: icon.topAnchor, constant: -Self.ringOutset),
+            ring.bottomAnchor.constraint(equalTo: icon.bottomAnchor, constant: Self.ringOutset),
+        ])
+        outline = ring
+        nameField = name
+        titleField = title
+        updateAppearance()
+    }
+
+    /// How far the outline sits outside the icon.
+    private static let ringOutset: CGFloat = 5
+
     private func updateAppearance() {
-        layer?.backgroundColor = isSelected ? style.selection.withAlphaComponent(0.3).cgColor : NSColor.clear.cgColor
-        layer?.borderColor = isSelected ? style.selection.withAlphaComponent(0.6).cgColor : NSColor.clear.cgColor
+        outline?.layer?.borderColor = isSelected ? style.selection.withAlphaComponent(0.95).cgColor : NSColor.clear.cgColor
+        nameField?.textColor = isSelected ? .labelColor : .secondaryLabelColor
+        titleField?.textColor = isSelected ? .labelColor : .tertiaryLabelColor
     }
 
     fileprivate static func iconView(_ icon: NSImage?, size: CGFloat) -> NSImageView {
@@ -70,7 +94,6 @@ class SwitcherCell: NSView {
         text.append(NSAttributedString(string: item.title))
         let label = NSTextField(labelWithAttributedString: text)
         label.font = style.font.font(size: 12 * style.textScale, weight: .regular)
-        label.textColor = .secondaryLabelColor
         label.alignment = alignment
         label.lineBreakMode = .byTruncatingTail
         return label
@@ -80,13 +103,13 @@ class SwitcherCell: NSView {
 /// Icon on top, labels underneath.
 private final class StripCell: SwitcherCell {
     init(item: WindowItem, icon: NSImage?, metrics: PanelMetrics, style: CellStyle) {
-        super.init(style: style, radius: style.radius)
+        super.init(style: style)
         let iconView = Self.iconView(icon, size: metrics.icon)
-        var views: [NSView] = [iconView]
-        if style.showNames { views.append(Self.nameLabel(item, style: style, alignment: .center)) }
-        if style.showTitles { views.append(Self.titleLabel(item, style: style, alignment: .center)) }
+        let name = style.showNames ? Self.nameLabel(item, style: style, alignment: .center) : nil
+        let title = style.showTitles ? Self.titleLabel(item, style: style, alignment: .center) : nil
+        let labels = [name, title].compactMap { $0 }
 
-        let stack = NSStackView(views: views)
+        let stack = NSStackView(views: [iconView] + labels)
         stack.orientation = .vertical
         stack.alignment = .centerX
         stack.spacing = 4
@@ -101,9 +124,10 @@ private final class StripCell: SwitcherCell {
             stack.centerXAnchor.constraint(equalTo: centerXAnchor),
             stack.topAnchor.constraint(equalTo: topAnchor, constant: PanelMetrics.stripInset),
         ])
-        for label in views.dropFirst() {
+        for label in labels {
             label.widthAnchor.constraint(lessThanOrEqualToConstant: maxText).isActive = true
         }
+        finishSetup(icon: iconView, iconSize: metrics.icon, name: name, title: title)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -112,13 +136,12 @@ private final class StripCell: SwitcherCell {
 /// Icon on the left, labels stacked beside it.
 private final class ListCell: SwitcherCell {
     init(item: WindowItem, icon: NSImage?, metrics: PanelMetrics, style: CellStyle) {
-        super.init(style: style, radius: min(style.radius, metrics.listRowHeight / 2))
+        super.init(style: style)
         let iconView = Self.iconView(icon, size: metrics.listIcon)
+        let name = style.showNames ? Self.nameLabel(item, style: style, alignment: .left) : nil
+        let title = style.showTitles ? Self.titleLabel(item, style: style, alignment: .left) : nil
 
-        var labels: [NSView] = []
-        if style.showNames { labels.append(Self.nameLabel(item, style: style, alignment: .left)) }
-        if style.showTitles { labels.append(Self.titleLabel(item, style: style, alignment: .left)) }
-        let text = NSStackView(views: labels)
+        let text = NSStackView(views: [name, title].compactMap { $0 })
         text.orientation = .vertical
         text.alignment = .leading
         text.spacing = 1
@@ -131,10 +154,11 @@ private final class ListCell: SwitcherCell {
             heightAnchor.constraint(equalToConstant: metrics.listRowHeight),
             iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
             iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            text.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 12),
+            text.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 14),
             text.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -14),
             text.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
+        finishSetup(icon: iconView, iconSize: metrics.listIcon, name: name, title: title)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
