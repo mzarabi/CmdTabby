@@ -4,27 +4,43 @@ import ApplicationServices
 /// Window actions: raise, close, minimize, hide, quit.
 enum Activator {
     static func raise(_ w: LiveWindow) {
-        if w.item.isMinimized {
-            AXUIElementSetAttributeValue(w.ax, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+        guard let ax = w.ax, let app = w.app else {
+            open(w)
+            return
         }
-        w.app.activate(from: NSRunningApplication.current, options: [.activateAllWindows])
-        AXUIElementPerformAction(w.ax, kAXRaiseAction as CFString)
-        AXUIElementSetAttributeValue(w.ax, kAXMainAttribute as CFString, kCFBooleanTrue)
-        AXUIElementSetAttributeValue(w.ax, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        if w.item.isMinimized {
+            AXUIElementSetAttributeValue(ax, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+        }
+        app.activate(from: NSRunningApplication.current, options: [.activateAllWindows])
+        AXUIElementPerformAction(ax, kAXRaiseAction as CFString)
+        AXUIElementSetAttributeValue(ax, kAXMainAttribute as CFString, kCFBooleanTrue)
+        AXUIElementSetAttributeValue(ax, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+    }
+
+    /// Brings a window-less app forward, launching it first if it isn't running.
+    private static func open(_ w: LiveWindow) {
+        if let app = w.app {
+            app.unhide()
+            app.activate(from: NSRunningApplication.current, options: [.activateAllWindows])
+        } else if let url = w.appURL {
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        }
     }
 
     static func close(_ w: LiveWindow) {
         var v: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(w.ax, kAXCloseButtonAttribute as CFString, &v) == .success,
+        guard let ax = w.ax,
+              AXUIElementCopyAttributeValue(ax, kAXCloseButtonAttribute as CFString, &v) == .success,
               let button = v, CFGetTypeID(button) == AXUIElementGetTypeID() else { return }
         AXUIElementPerformAction(unsafeBitCast(button, to: AXUIElement.self), kAXPressAction as CFString)
     }
 
     static func minimize(_ w: LiveWindow) {
-        AXUIElementSetAttributeValue(w.ax, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
+        guard let ax = w.ax else { return }
+        AXUIElementSetAttributeValue(ax, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
     }
 
-    static func hide(_ w: LiveWindow) { w.app.hide() }
+    static func hide(_ w: LiveWindow) { w.app?.hide() }
 
-    static func quit(_ w: LiveWindow) { w.app.terminate() }
+    static func quit(_ w: LiveWindow) { w.app?.terminate() }
 }

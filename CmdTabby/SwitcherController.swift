@@ -42,7 +42,8 @@ final class SwitcherController {
 
     private func begin(reverse: Bool, currentAppOnly: Bool) {
         let onlyPID = currentAppOnly ? NSWorkspace.shared.frontmostApplication?.processIdentifier : nil
-        windows = catalog.snapshot(onlyPID: onlyPID, filter: preferences.windowFilter)
+        windows = catalog.snapshot(onlyPID: onlyPID, filter: preferences.windowFilter,
+                                  pinned: preferences.pinnedApps)
         guard !windows.isEmpty else { return }
         selection.start(count: windows.count, reverse: reverse)
         isOpen = true
@@ -57,7 +58,7 @@ final class SwitcherController {
 
     private func presentPanel() {
         var icons: [UInt32: NSImage] = [:]
-        for w in windows { icons[w.item.id] = w.app.icon }
+        for w in windows { icons[w.item.id] = w.icon }
         panel.show(windows: windows.map(\.item), icons: icons, selected: selection.index)
     }
 
@@ -66,7 +67,7 @@ final class SwitcherController {
         if windows.indices.contains(selection.index) {
             let target = windows[selection.index]
             Activator.raise(target)
-            catalog.didActivate(target.item.id)
+            if !target.item.isPlaceholder { catalog.didActivate(target.item.id) }
         }
         close()
     }
@@ -81,7 +82,7 @@ final class SwitcherController {
         guard isOpen, windows.indices.contains(selection.index) else { return }
         let target = windows[selection.index]
         action(target)
-        if removeFromList {
+        if removeFromList && !target.item.isPlaceholder {
             windows.remove(at: selection.index)
             selection.removeCurrent()
             if windows.isEmpty { close(); return }

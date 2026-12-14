@@ -82,7 +82,12 @@ final class Preferences {
     }
     var includeMinimized: Bool { didSet { defaults.set(includeMinimized, forKey: Keys.includeMinimized) } }
     var includeHiddenApps: Bool { didSet { defaults.set(includeHiddenApps, forKey: Keys.includeHiddenApps) } }
-    var excludedApps: Set<String> { didSet { defaults.set(excludedApps.sorted(), forKey: Keys.excludedApps) } }
+    /// Per-app "show in switcher" rules, by bundle ID. Apps without a rule behave as `.withWindows`.
+    var appRules: [String: AppSwitchRule] {
+        didSet { defaults.set(appRules.mapValues(\.rawValue), forKey: Keys.appRules) }
+    }
+    /// Pinned apps (bundle IDs), in the order their windows come first in the switcher.
+    var pinnedApps: [String] { didSet { defaults.set(pinnedApps, forKey: Keys.pinnedApps) } }
     var iconSize: IconSize { didSet { defaults.set(iconSize.rawValue, forKey: Keys.iconSize) } }
     var showWindowTitles: Bool { didSet { defaults.set(showWindowTitles, forKey: Keys.showWindowTitles) } }
     var panelOpacity: Double {
@@ -103,7 +108,7 @@ final class Preferences {
 
     var windowFilter: WindowFilter {
         WindowFilter(includeMinimized: includeMinimized, includeHiddenApps: includeHiddenApps,
-                     excludedBundleIDs: excludedApps)
+                     rules: appRules)
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -111,7 +116,8 @@ final class Preferences {
         showDelay = Self.showDelayRange.clamp(defaults.object(forKey: Keys.showDelay) as? Double ?? 0.12)
         includeMinimized = defaults.object(forKey: Keys.includeMinimized) as? Bool ?? true
         includeHiddenApps = defaults.object(forKey: Keys.includeHiddenApps) as? Bool ?? true
-        excludedApps = Set(defaults.stringArray(forKey: Keys.excludedApps) ?? [])
+        appRules = Self.loadRules(defaults)
+        pinnedApps = defaults.stringArray(forKey: Keys.pinnedApps) ?? []
         iconSize = Self.option(defaults, Keys.iconSize, default: .medium)
         showWindowTitles = defaults.object(forKey: Keys.showWindowTitles) as? Bool ?? true
         panelOpacity = Self.opacityRange.clamp(defaults.object(forKey: Keys.panelOpacity) as? Double ?? 1)
@@ -123,6 +129,18 @@ final class Preferences {
             ?? .defaultAppWindows
     }
 
+    /// Reads the saved rules. Apps excluded by the old on/off list become `.never` rules once.
+    private static func loadRules(_ defaults: UserDefaults) -> [String: AppSwitchRule] {
+        var rules = (defaults.dictionary(forKey: Keys.appRules) as? [String: String] ?? [:])
+            .compactMapValues(AppSwitchRule.init(rawValue:))
+        if let legacy = defaults.stringArray(forKey: Keys.legacyExcludedApps) {
+            for id in legacy where rules[id] == nil { rules[id] = .never }
+            defaults.set(rules.mapValues(\.rawValue), forKey: Keys.appRules)
+            defaults.removeObject(forKey: Keys.legacyExcludedApps)
+        }
+        return rules
+    }
+
     private static func option<T: RawRepresentable<String>>(_ defaults: UserDefaults, _ key: String, default value: T) -> T {
         defaults.string(forKey: key).flatMap(T.init(rawValue:)) ?? value
     }
@@ -131,7 +149,9 @@ final class Preferences {
         static let showDelay = "showDelay"
         static let includeMinimized = "includeMinimized"
         static let includeHiddenApps = "includeHiddenApps"
-        static let excludedApps = "excludedApps"
+        static let appRules = "appRules"
+        static let pinnedApps = "pinnedApps"
+        static let legacyExcludedApps = "excludedApps"
         static let iconSize = "iconSize"
         static let showWindowTitles = "showWindowTitles"
         static let panelOpacity = "panelOpacity"
