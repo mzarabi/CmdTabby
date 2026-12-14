@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import os
 
 enum SwitcherCommand {
     case begin(reverse: Bool, currentAppOnly: Bool)
@@ -9,27 +10,58 @@ enum SwitcherCommand {
     case closeWindow, minimizeWindow, hideApp, quitApp
 }
 
-/// CGEvent tap on its own thread. It swallows ⌘Tab / ⌘` (and the keys that act on the
-/// selection while the switcher is open) so the system switcher never appears, and turns
+extension Shortcut.Modifiers {
+    init(_ flags: CGEventFlags) {
+        var mods: Shortcut.Modifiers = []
+        if flags.contains(.maskCommand) { mods.insert(.command) }
+        if flags.contains(.maskAlternate) { mods.insert(.option) }
+        if flags.contains(.maskControl) { mods.insert(.control) }
+        if flags.contains(.maskShift) { mods.insert(.shift) }
+        self = mods
+    }
+
+    init(_ flags: NSEvent.ModifierFlags) {
+        var mods: Shortcut.Modifiers = []
+        if flags.contains(.command) { mods.insert(.command) }
+        if flags.contains(.option) { mods.insert(.option) }
+        if flags.contains(.control) { mods.insert(.control) }
+        if flags.contains(.shift) { mods.insert(.shift) }
+        self = mods
+    }
+}
+
+/// CGEvent tap on its own thread. It swallows the switcher shortcuts (and the keys that act on
+/// the selection while the switcher is open) so the system switcher never appears, and turns
 /// them into `SwitcherCommand`s delivered on the main queue.
 final class HotkeyTap: @unchecked Sendable {
     private enum Key {
-        static let tab: Int64 = 48, grave: Int64 = 50, escape: Int64 = 53
         static let left: Int64 = 123, right: Int64 = 124, down: Int64 = 125, up: Int64 = 126
         static let w: Int64 = 13, m: Int64 = 46, h: Int64 = 4, q: Int64 = 12
+    }
+
+    /// `nil` means the binding is off (e.g. while a new shortcut is being recorded).
+    private struct Bindings {
+        var next: Shortcut?
+        var appWindows: Shortcut?
     }
 
     private let handler: @MainActor (SwitcherCommand) -> Void
     private var tap: CFMachPort?
     private var thread: Thread?
-    /// Only touched on the tap thread.
-    private var active = false
+    private let bindings = OSAllocatedUnfairLock(initialState: Bindings())
+    /// Modifiers that must stay held to keep the switcher open. Only touched on the tap thread.
+    private var activeModifiers: Shortcut.Modifiers?
 
     init(handler: @escaping @MainActor (SwitcherCommand) -> Void) {
         self.handler = handler
     }
 
     var isRunning: Bool { tap != nil }
+
+    /// Safe to call from any thread, at any time.
+    func update(next: Shortcut?, appWindows: Shortcut?) {
+        bindings.withLock { $0 = Bindings(next: next, appWindows: appWindows) }
+    }
 
     func start() {
         guard tap == nil else { return }
@@ -71,8 +103,8 @@ final class HotkeyTap: @unchecked Sendable {
             return Unmanaged.passUnretained(event)
 
         case .flagsChanged:
-            if active, !event.flags.contains(.maskCommand) {
-                active = false
+            if let held = activeModifiers, !held.isSubset(of: Shortcut.Modifiers(event.flags)) {
+                activeModifiers = nil
                 send(.commit)
             }
             return Unmanaged.passUnretained(event)
@@ -87,27 +119,36 @@ final class HotkeyTap: @unchecked Sendable {
 
     private func handleKey(event: CGEvent, isDown: Bool) -> Unmanaged<CGEvent>? {
         let code = event.getIntegerValueField(.keyboardEventKeycode)
-        let flags = event.flags
-        let cmd = flags.contains(.maskCommand)
-        let others = flags.intersection([.maskControl, .maskAlternate])
-        let shift = flags.contains(.maskShift)
+        let flags = Shortcut.Modifiers(event.flags)
+        let reverse = flags.contains(.shift)
+        let current = bindings.withLock { $0 }
 
-        if cmd, others.isEmpty, code == Key.tab || code == Key.grave {
+        let trigger: (shortcut: Shortcut, appOnly: Bool)?
+        if let next = current.next, next.matches(keyCode: code, modifiers: flags) {
+            trigger = (next, false)
+        } else if let app = current.appWindows, app.matches(keyCode: code, modifiers: flags) {
+            trigger = (app, true)
+        } else {
+            trigger = nil
+        }
+
+        if let trigger {
             if isDown {
-                if active {
-                    send(.step(reverse: shift))
+                if activeModifiers != nil {
+                    send(.step(reverse: reverse))
                 } else {
-                    active = true
-                    send(.begin(reverse: shift, currentAppOnly: code == Key.grave))
+                    activeModifiers = trigger.shortcut.modifiers
+                    send(.begin(reverse: reverse, currentAppOnly: trigger.appOnly))
                 }
             }
             return nil
         }
 
-        guard active else { return Unmanaged.passUnretained(event) }
-        guard let command = activeCommand(for: code) else { return Unmanaged.passUnretained(event) }
+        guard activeModifiers != nil, let command = activeCommand(for: code) else {
+            return Unmanaged.passUnretained(event)
+        }
         if isDown {
-            if case .cancel = command { active = false }
+            if case .cancel = command { activeModifiers = nil }
             send(command)
         }
         return nil
@@ -116,7 +157,7 @@ final class HotkeyTap: @unchecked Sendable {
     /// Keys that act on the selection while the switcher is open.
     private func activeCommand(for code: Int64) -> SwitcherCommand? {
         switch code {
-        case Key.escape: return .cancel
+        case Shortcut.escapeKeyCode: return .cancel
         case Key.right, Key.down: return .step(reverse: false)
         case Key.left, Key.up: return .step(reverse: true)
         case Key.w: return .closeWindow

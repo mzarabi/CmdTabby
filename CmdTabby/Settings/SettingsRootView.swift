@@ -38,7 +38,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
     var keywords: String {
         switch self {
         case .general: "permission accessibility access launch login startup dock menu bar show visibility"
-        case .switcher: "delay tap hold show minimized hidden windows shortcuts keys tab close minimize quit hide"
+        case .switcher: "shortcut keybind keybinding hotkey rebind change key delay tap hold show minimized hidden windows shortcuts keys tab close minimize quit hide"
         case .appearance: "size icon opacity transparent glass titles screen display pointer primary screen sharing recording privacy"
         case .apps: "exclude hide ignore skip apps list"
         case .about: "version"
