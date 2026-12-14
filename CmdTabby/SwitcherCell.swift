@@ -90,16 +90,16 @@ private final class StripCell: SwitcherCell {
         stack.orientation = .vertical
         stack.alignment = .centerX
         stack.spacing = 4
-        stack.setCustomSpacing(8, after: iconView)
+        stack.setCustomSpacing(10, after: iconView)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
 
-        let maxText = metrics.cellWidth - 16
+        let maxText = metrics.cellWidth - 2 * PanelMetrics.stripInset
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: metrics.cellWidth),
             heightAnchor.constraint(equalToConstant: metrics.cellHeight),
             stack.centerXAnchor.constraint(equalTo: centerXAnchor),
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 12),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: PanelMetrics.stripInset),
         ])
         for label in views.dropFirst() {
             label.widthAnchor.constraint(lessThanOrEqualToConstant: maxText).isActive = true
@@ -129,10 +129,10 @@ private final class ListCell: SwitcherCell {
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: metrics.listRowWidth),
             heightAnchor.constraint(equalToConstant: metrics.listRowHeight),
-            iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
             iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
             text.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 12),
-            text.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -12),
+            text.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -14),
             text.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
     }

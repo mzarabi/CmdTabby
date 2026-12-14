@@ -3,10 +3,13 @@ import Testing
 @testable import CmdTabby
 
 struct PanelMetricsTests {
-    @Test func defaultStripMatchesTheOriginalDesign() {
+    @Test func defaultStripLeavesRoomAroundTheLabels() {
         let m = PanelMetrics(isList: false, icon: 96)
-        #expect(m.cellWidth == 132)
-        #expect(m.cellHeight == 156)
+        #expect(m.cellWidth == 140)
+        #expect(m.cellHeight == 170)
+        // The same inset above the icon and below the last label.
+        let content: CGFloat = 96 + 10 + 17 + 4 + 15
+        #expect(m.cellHeight - content == 2 * PanelMetrics.stripInset)
     }
 
     @Test func stripShrinksWhenLabelsAreOff() {
@@ -17,7 +20,7 @@ struct PanelMetricsTests {
         #expect(none.cellHeight < titlesOnly.cellHeight)
         #expect(titlesOnly.cellHeight < both.cellHeight)
         #expect(namesOnly.cellHeight < both.cellHeight)
-        #expect(none.cellHeight == 120) // icon + 12 above and below
+        #expect(none.cellHeight == 124) // icon + 14 above and below
     }
 
     @Test func largerTextMakesTallerCells() {
@@ -36,7 +39,7 @@ struct PanelMetricsTests {
 
     @Test func itemsPerRowFitsTheScreen() {
         let m = PanelMetrics(isList: false, icon: 96)
-        // (1440 - 120 - 44) / 132 = 9.6 -> 9
+        // (1440 - 120 - 44) / 140 = 9.1 -> 9
         #expect(m.itemsPerRow(availableWidth: 1440, maxPerRow: 0) == 9)
         #expect(m.itemsPerRow(availableWidth: 1440, maxPerRow: 5) == 5)
         #expect(m.itemsPerRow(availableWidth: 1440, maxPerRow: 12) == 9)

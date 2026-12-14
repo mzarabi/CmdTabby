@@ -26,13 +26,16 @@ public struct PanelMetrics: Equatable {
 
     // MARK: Strip
 
-    public var stripCellWidth: CGFloat { icon + 36 }
+    /// Room between a tile's edge and its contents, so the selection highlight doesn't hug the text.
+    public static let stripInset: CGFloat = 14
+
+    public var stripCellWidth: CGFloat { icon + 44 }
 
     public var stripCellHeight: CGFloat {
         let labels = [showNames ? 17 * textScale : nil, showTitles ? 15 * textScale : nil].compactMap { $0 }
-        guard !labels.isEmpty else { return 12 + icon + 12 }
+        guard !labels.isEmpty else { return Self.stripInset + icon + Self.stripInset }
         let gaps = CGFloat(labels.count - 1) * 4
-        return 12 + icon + 8 + labels.reduce(0, +) + gaps + 4
+        return Self.stripInset + icon + 10 + labels.reduce(0, +) + gaps + Self.stripInset
     }
 
     // MARK: List
@@ -42,7 +45,7 @@ public struct PanelMetrics: Equatable {
 
     public var listRowHeight: CGFloat {
         let text: CGFloat = (showNames && showTitles) ? 36 * textScale : 22 * textScale
-        return max(listIcon, text) + 16
+        return max(listIcon, text) + 20
     }
 
     // MARK: Both
