@@ -1,0 +1,124 @@
+<p align="center">
+  <img src="CmdTabby/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" height="128" alt="CmdTabby icon">
+</p>
+
+<h1 align="center">CmdTabby</h1>
+
+<p align="center">
+  <strong>⌘Tab, rebuilt for windows.</strong><br>
+  A fast, good-looking window switcher that lists every window, not just every app, in a Liquid Glass panel you can make your own.
+</p>
+
+<p align="center">macOS 26+ · Swift &amp; AppKit · MIT</p>
+
+---
+
+## How it feels
+
+```
+tap ⌘⇥                  →  jump to your previous window, no panel at all
+hold ⌘, tap ⇥ ⇥ ⇥       →  walk through every window, release to switch
+hold ⌘, press ⇧⇥        →  walk backwards
+hold ⌘, press `         →  cycle only the windows of the app you're in
+hold ⌘, press W M H Q   →  close, minimize, hide or quit the selected one
+```
+
+## Why CmdTabby
+
+**Windows, not just apps.**
+The system switcher shows one icon per app. CmdTabby shows one entry per window, so two Safari windows or three terminals are separate stops, each with its title underneath.
+
+**Quick when you're quick.**
+A fast tap switches straight away and the panel never appears. Hold the modifiers past the show delay and it fades in. The delay is yours to set.
+
+**Act without leaving.**
+While the switcher is open, **W** closes the selected window, **M** minimizes it, **H** hides its app and **Q** quits it. Arrow keys move the selection and **Esc** cancels.
+
+**Liquid Glass, and your look.**
+The default theme is clear Liquid Glass with a soft frosted plate behind the selected icon. Prefer something calmer? Pick Frosted or Solid, force light or dark, choose a selection color, and tune corner radius and opacity.
+
+**Layout and labels.**
+A strip of big icons or a list with one window per row. Choose the icon size, spacing, where the panel sits and which screen it opens on. Labels are tunable too: text size, font, title alignment and position, where long titles get their ellipsis, bold selected titles and status icons for hidden or minimized windows. **Show Preview** in Settings lets you see changes without pressing the shortcut.
+
+**You decide what shows.**
+Per app, pick *Always* (listed even with no windows, and opens the app when chosen), *With windows* (the default) or *Never*. Pin the apps you reach for most to put their windows first. Minimized windows and windows of hidden apps can be included or left out.
+
+**Native and private.**
+Built in Swift and AppKit for macOS 26. CmdTabby makes no network connections and keeps its settings on your Mac. It can hide itself from screenshots, recordings and screen sharing.
+
+## Get started
+
+1. **Install.** Build from source; you need Xcode 26 and XcodeGen:
+   ```sh
+   brew install xcodegen
+   git clone https://github.com/mzarabi/CmdTabby.git && cd CmdTabby
+   make install          # builds a Release copy into /Applications and launches it
+   ```
+2. **Grant Accessibility** when asked. Until you do, the system ⌘Tab keeps working, so you're never locked out.
+3. **Try it.** Press ⌘⇥. Open Settings from the menu bar icon (⌘, in its menu) to make it yours.
+
+## Settings
+
+| Page | What's in it |
+| --- | --- |
+| **General** | Accessibility status, launch at login, and where CmdTabby lives: menu bar, Dock or both. |
+| **Switcher** | The two shortcuts, show delay, and whether minimized and hidden-app windows are included. |
+| **Appearance** | Theme, light or dark, selection color, corner radius, opacity, layout, icon size, spacing, position, screen, labels and privacy. |
+| **Apps** | Per-app *Always / With windows / Never* rules and pinned apps. |
+
+The Dock icon appears whenever Settings is open, even if CmdTabby normally lives only in the menu bar. Launching CmdTabby again from Finder or Spotlight opens Settings, which is the way back in if you hide the menu bar icon.
+
+## Shortcuts
+
+| Keys | Action |
+| --- | --- |
+| ⌘⇥ | Switch windows (change it in Settings › Switcher) |
+| ⌘⇥ with ⇧ | Go backwards |
+| ⌘\` | Cycle windows of the front app |
+| ← → ↑ ↓ | Move the selection |
+| W | Close the selected window |
+| M | Minimize the selected window |
+| H | Hide the selected window's app |
+| Q | Quit the selected window's app |
+| Esc | Cancel |
+
+Shortcuts must include ⌘, ⌥ or ⌃, so plain typing is never hijacked. If you move off ⌘⇥, the system switcher comes back on ⌘⇥.
+
+## Privacy & permissions
+
+CmdTabby needs one permission: **Accessibility**. macOS requires it to read other apps' windows and to see ⌘Tab before the system does. It uses a keyboard event tap that only reacts to your switcher shortcuts and, while the panel is open, its action keys. Nothing is recorded or sent anywhere, and CmdTabby makes no network connections.
+
+## Build from source
+
+Requirements: macOS 26+, Xcode 26+, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+
+```sh
+make test       # generate the project and run unit tests
+make lint       # SwiftLint, strict (brew install swiftlint)
+make run        # build and launch
+make install    # Release build into /Applications, then launch it
+make generate   # just regenerate CmdTabby.xcodeproj from project.yml
+```
+
+- `CmdTabby.xcodeproj` is generated, so don't commit it. Edit `project.yml` instead.
+- macOS ties Accessibility to the app's code signature, and ad-hoc signatures change on every build. To avoid granting access again after each build, sign with a stable certificate: create a gitignored `Local.mk` containing `SIGN_IDENTITY = <your certificate name>`.
+
+```
+CmdTabby/
+  main.swift                 entry point, menu bar item, app lifecycle
+  HotkeyTap.swift            the keyboard event tap behind the shortcuts
+  SwitcherController.swift   begin, step, commit and cancel
+  SwitcherPanel.swift        the panel and its Glass, Frosted and Solid backgrounds
+  SwitcherCell.swift         one window: icon, labels and selection plate
+  GlassRimView.swift         the specular rim on the glass panel
+  WindowCatalog.swift        finds and orders windows
+  Activator.swift            raise, close, minimize, hide and quit
+  Preferences.swift          settings and their option types
+  Core/                      pure logic: ordering, filters, rules, shortcuts, metrics
+  Settings/                  the Settings window and its pages
+CmdTabbyTests/               tests for ordering, rules, shortcuts, preferences and cells
+```
+
+## License
+
+[MIT](LICENSE) © 2026 Marcus Zarabi
