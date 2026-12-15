@@ -4,7 +4,7 @@ import Foundation
 ///
 /// On-screen windows are ordered by their z-order (front to back), which equals MRU
 /// among visible windows. Everything else (minimized, hidden apps) follows in the
-/// order recorded in the persisted `ids` list; unknown windows go last.
+/// order recorded in the `ids` list (saved between launches by `MRUStore`); unknown windows go last.
 public struct MRUList {
     public private(set) var ids: [UInt32] = []
 

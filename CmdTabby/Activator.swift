@@ -19,7 +19,7 @@ enum Activator {
 
     /// Brings a window-less app forward, launching it first if it isn't running.
     private static func open(_ w: LiveWindow) {
-        if let app = w.app {
+        if let app = w.app, !app.isTerminated {
             app.unhide()
             app.activate(from: NSRunningApplication.current, options: [.activateAllWindows])
         } else if let url = w.appURL {

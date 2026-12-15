@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var settings = SettingsWindowController(preferences: preferences)
     private var tap: HotkeyTap!
     private var permissionTimer: Timer?
+    private var permissionObserver: NSObjectProtocol?
     private var settingsOpen = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -83,26 +84,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return item
     }
 
-    /// Never swallow ⌘Tab without Accessibility: keep the system switcher until granted.
+    /// Never swallow ⌘Tab without Accessibility: keep the system switcher until granted, and give it
+    /// back if access is taken away while running.
     private func startWhenTrusted() {
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        if AXIsProcessTrustedWithOptions(opts) {
-            startTap()
-            return
-        }
-        statusLine.title = "Grant Accessibility access to enable"
-        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] timer in
-            MainActor.assumeIsolated {
-                guard let self, AXIsProcessTrusted() else { return }
-                timer.invalidate()
-                self.startTap()
+        _ = AXIsProcessTrustedWithOptions(opts)
+        syncTapWithPermission()
+
+        // The system posts this when any app's Accessibility access changes; the timer is a backstop.
+        permissionObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.accessibility.api"), object: nil, queue: .main
+        ) { [weak self] _ in
+            // The trust flag can lag the notification slightly.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                MainActor.assumeIsolated { self?.syncTapWithPermission() }
             }
+        }
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.syncTapWithPermission() }
         }
     }
 
-    private func startTap() {
-        tap.start()
-        statusLine.title = tap.isRunning ? "Active" : "Could not start event tap"
+    private func syncTapWithPermission() {
+        let trusted = AXIsProcessTrusted()
+        if trusted && !tap.isRunning {
+            tap.start()
+            statusLine.title = tap.isRunning ? "Active" : "Could not start event tap"
+        } else if !trusted && tap.isRunning {
+            tap.stop()
+            controller.handle(.cancel)
+            statusLine.title = "Grant Accessibility access to enable"
+        } else if !trusted {
+            statusLine.title = "Grant Accessibility access to enable"
+        }
     }
 }
 
