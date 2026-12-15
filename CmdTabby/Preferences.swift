@@ -125,6 +125,11 @@ final class Preferences {
     var panelPosition: PanelPosition { didSet { defaults.set(panelPosition.rawValue, forKey: Keys.panelPosition) } }
     var textSize: TextSize { didSet { defaults.set(textSize.rawValue, forKey: Keys.textSize) } }
     var fontDesign: FontDesign { didSet { defaults.set(fontDesign.rawValue, forKey: Keys.fontDesign) } }
+    var titleAlignment: TitleAlignment { didSet { defaults.set(titleAlignment.rawValue, forKey: Keys.titleAlignment) } }
+    var labelPosition: LabelPosition { didSet { defaults.set(labelPosition.rawValue, forKey: Keys.labelPosition) } }
+    var ellipsisPosition: EllipsisPosition { didSet { defaults.set(ellipsisPosition.rawValue, forKey: Keys.ellipsisPosition) } }
+    var boldSelectedTitle: Bool { didSet { defaults.set(boldSelectedTitle, forKey: Keys.boldSelectedTitle) } }
+    var showStatusIcons: Bool { didSet { defaults.set(showStatusIcons, forKey: Keys.showStatusIcons) } }
     var showAppNames: Bool { didSet { defaults.set(showAppNames, forKey: Keys.showAppNames) } }
     var panelScreen: PanelScreen { didSet { defaults.set(panelScreen.rawValue, forKey: Keys.panelScreen) } }
     var hideFromScreenSharing: Bool { didSet { defaults.set(hideFromScreenSharing, forKey: Keys.hideFromScreenSharing) } }
@@ -161,6 +166,11 @@ final class Preferences {
         panelPosition = Self.option(defaults, Keys.panelPosition, default: .center)
         textSize = Self.option(defaults, Keys.textSize, default: .medium)
         fontDesign = Self.option(defaults, Keys.fontDesign, default: .system)
+        titleAlignment = Self.option(defaults, Keys.titleAlignment, default: .center)
+        labelPosition = Self.option(defaults, Keys.labelPosition, default: .bottom)
+        ellipsisPosition = Self.option(defaults, Keys.ellipsisPosition, default: .end)
+        boldSelectedTitle = defaults.object(forKey: Keys.boldSelectedTitle) as? Bool ?? false
+        showStatusIcons = defaults.object(forKey: Keys.showStatusIcons) as? Bool ?? true
         showAppNames = defaults.object(forKey: Keys.showAppNames) as? Bool ?? true
         panelScreen = Self.option(defaults, Keys.panelScreen, default: .mouse)
         hideFromScreenSharing = defaults.object(forKey: Keys.hideFromScreenSharing) as? Bool ?? true
@@ -184,6 +194,11 @@ final class Preferences {
         panelPosition = .center
         textSize = .medium
         fontDesign = .system
+        titleAlignment = .center
+        labelPosition = .bottom
+        ellipsisPosition = .end
+        boldSelectedTitle = false
+        showStatusIcons = true
         showAppNames = true
         showWindowTitles = true
     }
@@ -226,6 +241,11 @@ final class Preferences {
         static let textSize = "textSize"
         static let fontDesign = "fontDesign"
         static let showAppNames = "showAppNames"
+        static let titleAlignment = "titleAlignment"
+        static let labelPosition = "labelPosition"
+        static let ellipsisPosition = "ellipsisPosition"
+        static let boldSelectedTitle = "boldSelectedTitle"
+        static let showStatusIcons = "showStatusIcons"
         static let hideFromScreenSharing = "hideFromScreenSharing"
         static let appVisibility = "appVisibility"
         static let switchShortcut = "switchShortcut"

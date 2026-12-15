@@ -28,7 +28,10 @@ final class SwitcherPanel: NSPanel {
         let style = CellStyle(font: preferences.fontDesign, textScale: preferences.textSize.scale,
                               selection: preferences.selectionColor,
                               radius: CGFloat(preferences.cornerRadius) * 0.65,
-                              showNames: metrics.showNames, showTitles: metrics.showTitles)
+                              showNames: metrics.showNames, showTitles: metrics.showTitles,
+                              titleAlignment: preferences.titleAlignment, labelPosition: preferences.labelPosition,
+                              ellipsis: preferences.ellipsisPosition, boldSelectedTitle: preferences.boldSelectedTitle,
+                              showStatusIcons: preferences.showStatusIcons)
 
         sharingType = preferences.hideFromScreenSharing ? .none : .readOnly
         alphaValue = preferences.panelOpacity
@@ -82,10 +85,7 @@ final class SwitcherPanel: NSPanel {
         let radius = CGFloat(preferences.cornerRadius)
         switch preferences.panelTheme {
         case .glass:
-            let glass = NSGlassEffectView()
-            glass.cornerRadius = radius
-            glass.contentView = content
-            return glass
+            return makeGlass(around: content, radius: radius)
         case .frosted:
             let effect = NSVisualEffectView()
             effect.material = .hudWindow
@@ -102,6 +102,44 @@ final class SwitcherPanel: NSPanel {
             pin(content, in: solid)
             return solid
         }
+    }
+
+    /// Clear Liquid Glass, tuned like the system HUDs: clear style so the wallpaper refracts, a light blur
+    /// and a dim underneath for legibility, a specular rim on top, and the glass grown 1pt past the panel and
+    /// clipped back so its own window-like border is cut off.
+    private func makeGlass(around content: NSView, radius: CGFloat) -> NSView {
+        let inner = NSView()
+        let haze = NSVisualEffectView()
+        haze.material = .hudWindow
+        haze.blendingMode = .behindWindow
+        haze.state = .active
+        haze.alphaValue = 0.85
+        let dim = BackdropDimView()
+        dim.wantsLayer = true
+        let rim = GlassRimView()
+        rim.cornerRadius = radius
+        for layer in [haze, dim, content, rim] { pin(layer, in: inner) }
+
+        let bleed: CGFloat = 1
+        let glass = NSGlassEffectView()
+        glass.style = .clear
+        glass.cornerRadius = radius + bleed
+        glass.contentView = inner
+        glass.translatesAutoresizingMaskIntoConstraints = false
+
+        let host = NSView()
+        host.wantsLayer = true
+        host.layer?.cornerRadius = radius
+        host.layer?.cornerCurve = .continuous
+        host.layer?.masksToBounds = true
+        host.addSubview(glass)
+        NSLayoutConstraint.activate([
+            glass.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: -bleed),
+            glass.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: bleed),
+            glass.topAnchor.constraint(equalTo: host.topAnchor, constant: -bleed),
+            glass.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: bleed),
+        ])
+        return host
     }
 
     private func round(_ view: NSView, radius: CGFloat) {
@@ -139,5 +177,23 @@ final class SwitcherPanel: NSPanel {
         case .center: return visible.midY - height / 2
         case .bottom: return visible.minY + edgeMargin
         }
+    }
+}
+
+/// A flat dim behind the labels: dark in dark mode, light in light mode, so text stays readable on clear glass.
+private final class BackdropDimView: NSView {
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateColor()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateColor()
+    }
+
+    private func updateColor() {
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        layer?.backgroundColor = (dark ? NSColor.black : NSColor.white).withAlphaComponent(0.2).cgColor
     }
 }
