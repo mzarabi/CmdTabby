@@ -71,6 +71,40 @@ enum TextSize: String, PreferenceOption {
     }
 }
 
+enum TitleAlignment: String, PreferenceOption {
+    case left, center, right
+
+    var title: String { rawValue.capitalized }
+
+    var textAlignment: NSTextAlignment {
+        switch self {
+        case .left: .left
+        case .center: .center
+        case .right: .right
+        }
+    }
+}
+
+enum LabelPosition: String, PreferenceOption {
+    case bottom, top
+
+    var title: String { rawValue.capitalized }
+}
+
+enum EllipsisPosition: String, PreferenceOption {
+    case beginning, middle, end
+
+    var title: String { rawValue.capitalized }
+
+    var lineBreakMode: NSLineBreakMode {
+        switch self {
+        case .beginning: .byTruncatingHead
+        case .middle: .byTruncatingMiddle
+        case .end: .byTruncatingTail
+        }
+    }
+}
+
 enum FontDesign: String, PreferenceOption {
     case system, rounded, serif, monospaced
 

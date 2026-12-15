@@ -3,8 +3,10 @@ import SwiftUI
 
 /// A sidebar Settings window, managed from AppKit so it can be opened from anywhere
 /// (menu bar, ⌘, relaunch from Finder).
-final class SettingsWindowController: NSWindowController {
+final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private let navigation = SettingsNavigation()
+    /// Called with `true` when Settings opens and `false` when it closes.
+    var onVisibilityChange: (Bool) -> Void = { _ in }
 
     init(preferences: Preferences) {
         let host = NSHostingController(rootView: SettingsRootView(preferences: preferences, navigation: navigation))
@@ -19,6 +21,7 @@ final class SettingsWindowController: NSWindowController {
         window.isReleasedWhenClosed = false
         window.setFrameAutosaveName("CmdTabbySettings")
         super.init(window: window)
+        window.delegate = self
     }
 
     @available(*, unavailable)
@@ -30,5 +33,10 @@ final class SettingsWindowController: NSWindowController {
         if !window.isVisible { window.center() }
         showWindow(nil)
         NSApp.activate()
+        onVisibilityChange(true)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        onVisibilityChange(false)
     }
 }

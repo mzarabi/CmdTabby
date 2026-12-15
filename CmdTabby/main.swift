@@ -10,9 +10,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var settings = SettingsWindowController(preferences: preferences)
     private var tap: HotkeyTap!
     private var permissionTimer: Timer?
+    private var settingsOpen = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusLine.isEnabled = false
+        settings.onVisibilityChange = { [weak self] open in
+            self?.settingsOpen = open
+            self?.applyVisibility()
+        }
         preferences.onAppVisibilityChange = { [weak self] in self?.applyVisibility() }
         applyVisibility()
 
@@ -40,7 +45,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func applyVisibility() {
         let visibility = preferences.appVisibility
-        NSApp.setActivationPolicy(visibility.showsDock ? .regular : .accessory)
+        // The Dock icon also shows while Settings is open, even when the preference hides it.
+        let policy: NSApplication.ActivationPolicy = visibility.showsDock || settingsOpen ? .regular : .accessory
+        if NSApp.activationPolicy() != policy {
+            NSApp.setActivationPolicy(policy)
+            // Switching policy deactivates the app and hides the window; bring it back.
+            if settingsOpen {
+                NSApp.activate()
+                settings.window?.makeKeyAndOrderFront(nil)
+            }
+        }
 
         if visibility.showsMenuBar {
             if statusItem == nil { statusItem = makeStatusItem() }
@@ -52,7 +66,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func makeStatusItem() -> NSStatusItem {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "rectangle.on.rectangle", accessibilityDescription: "CmdTabby")
+        let icon = NSImage(named: "MenuBarIcon")
+        icon?.size = NSSize(width: 18, height: 18)
+        icon?.isTemplate = true
+        icon?.accessibilityDescription = "CmdTabby"
+        item.button?.image = icon
 
         let menu = NSMenu()
         menu.addItem(statusLine)

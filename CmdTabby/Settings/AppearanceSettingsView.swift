@@ -79,12 +79,29 @@ struct AppearanceSettingsView: View {
     }
 
     private var textSection: some View {
-        SettingsSection(title: "Text") {
+        SettingsSection(title: "Labels") {
             SettingsRow(title: "Text size") {
                 segmented($preferences.textSize)
             }
             SettingsRow(title: "Font") {
                 menu($preferences.fontDesign)
+            }
+            SettingsRow(title: "Title alignment", subtitle: "Where names and titles sit under each icon in the strip.") {
+                segmented($preferences.titleAlignment)
+            }
+            .settingsEnabled(preferences.layoutStyle == .strip)
+            SettingsRow(title: "Label position", subtitle: "Show names and titles above or below each icon in the strip.") {
+                segmented($preferences.labelPosition)
+            }
+            .settingsEnabled(preferences.layoutStyle == .strip)
+            SettingsRow(title: "Ellipsis position", subtitle: "Which part of a long title is shortened with an ellipsis.") {
+                segmented($preferences.ellipsisPosition)
+            }
+            SettingsRow(title: "Bold selected title", subtitle: "Make the highlighted item's title bold.") {
+                SettingsSwitch(isOn: $preferences.boldSelectedTitle)
+            }
+            SettingsRow(title: "Show status icons", subtitle: "Mark hidden and minimized windows with a small glyph before the title.") {
+                SettingsSwitch(isOn: $preferences.showStatusIcons)
             }
             SettingsRow(title: "Show app names") {
                 SettingsSwitch(isOn: $preferences.showAppNames)
