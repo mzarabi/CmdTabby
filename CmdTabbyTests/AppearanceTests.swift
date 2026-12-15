@@ -5,10 +5,10 @@ import Testing
 struct PanelMetricsTests {
     @Test func defaultStripLeavesRoomAroundTheLabels() {
         let m = PanelMetrics(isList: false, icon: 96)
-        #expect(m.cellWidth == 140)
-        #expect(m.cellHeight == 170)
+        #expect(m.cellWidth == 132)
+        #expect(m.cellHeight == 174)
         // The same inset above the icon and below the last label.
-        let content: CGFloat = 96 + 10 + 17 + 4 + 15
+        let content: CGFloat = 96 + 14 + 17 + 4 + 15
         #expect(m.cellHeight - content == 2 * PanelMetrics.stripInset)
     }
 
@@ -39,7 +39,7 @@ struct PanelMetricsTests {
 
     @Test func itemsPerRowFitsTheScreen() {
         let m = PanelMetrics(isList: false, icon: 96)
-        // (1440 - 120 - 44) / 140 = 9.1 -> 9
+        // (1440 - 120 - 44) / 132 = 9.7 -> 9
         #expect(m.itemsPerRow(availableWidth: 1440, maxPerRow: 0) == 9)
         #expect(m.itemsPerRow(availableWidth: 1440, maxPerRow: 5) == 5)
         #expect(m.itemsPerRow(availableWidth: 1440, maxPerRow: 12) == 9)
