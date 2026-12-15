@@ -7,10 +7,18 @@ public struct Selection: Equatable {
 
     public init() {}
 
-    /// ⌘Tab starts on the *previous* window (index 1); ⌘⇧Tab starts on the last one.
-    public mutating func start(count: Int, reverse: Bool) {
+    /// ⌘Tab starts one past the focused window (`from`, which is 0 in recent order, so the previous
+    /// window); ⌘⇧Tab starts one before it (the last window in recent order).
+    public mutating func start(count: Int, reverse: Bool, from: Int = 0) {
         self.count = count
-        index = count <= 1 ? 0 : (reverse ? count - 1 : 1)
+        guard count > 1 else { index = 0; return }
+        index = ((from + (reverse ? -1 : 1)) % count + count) % count
+    }
+
+    /// Replaces the list size and index after the list was edited.
+    public mutating func reset(count: Int, index: Int) {
+        self.count = max(0, count)
+        self.index = min(max(index, 0), max(self.count - 1, 0))
     }
 
     public mutating func step(reverse: Bool) {

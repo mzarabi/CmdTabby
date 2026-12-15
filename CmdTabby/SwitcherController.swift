@@ -31,13 +31,13 @@ final class SwitcherController {
         case .cancel:
             close()
         case .closeWindow:
-            act(Activator.close, removeFromList: true)
+            act(Activator.close, then: .closed)
         case .minimizeWindow:
-            act(Activator.minimize, removeFromList: false)
+            act(Activator.minimize, then: .minimized)
         case .hideApp:
-            act(Activator.hide, removeFromList: false)
+            act(Activator.hide, then: .hidden)
         case .quitApp:
-            act(Activator.quit, removeFromList: false)
+            act(Activator.quit, then: .quit)
         }
     }
 
@@ -45,10 +45,11 @@ final class SwitcherController {
     /// without pressing the shortcut. Never takes focus.
     func preview() {
         guard !isOpen else { return }
-        let found = catalog.snapshot(filter: preferences.windowFilter, pinned: preferences.pinnedApps)
-        guard !found.isEmpty else { return }
-        windows = found
-        selection.start(count: found.count, reverse: false)
+        let found = catalog.snapshot(filter: preferences.windowFilter, pinned: preferences.pinnedApps,
+                                     order: preferences.sortOrder)
+        guard !found.windows.isEmpty else { return }
+        windows = found.windows
+        selection.start(count: found.windows.count, reverse: false, from: found.focusedIndex)
         presentPanel()
         previewTask?.cancel()
         previewTask = Task { [weak self] in
@@ -61,10 +62,11 @@ final class SwitcherController {
     private func begin(reverse: Bool, currentAppOnly: Bool) {
         previewTask?.cancel()
         let onlyPID = currentAppOnly ? NSWorkspace.shared.frontmostApplication?.processIdentifier : nil
-        windows = catalog.snapshot(onlyPID: onlyPID, filter: preferences.windowFilter,
-                                  pinned: preferences.pinnedApps)
+        let found = catalog.snapshot(onlyPID: onlyPID, filter: preferences.windowFilter,
+                                     pinned: preferences.pinnedApps, order: preferences.sortOrder)
+        windows = found.windows
         guard !windows.isEmpty else { return }
-        selection.start(count: windows.count, reverse: reverse)
+        selection.start(count: windows.count, reverse: reverse, from: found.focusedIndex)
         isOpen = true
 
         showTask?.cancel()
@@ -97,15 +99,33 @@ final class SwitcherController {
         panel.orderOut(nil)
     }
 
-    private func act(_ action: (LiveWindow) -> Void, removeFromList: Bool) {
+    private enum Outcome { case closed, minimized, hidden, quit }
+
+    /// Runs an action on the selected window, then brings the list in line with what it did.
+    private func act(_ action: (LiveWindow) -> Void, then outcome: Outcome) {
         guard isOpen, windows.indices.contains(selection.index) else { return }
         let target = windows[selection.index]
         action(target)
-        if removeFromList && !target.item.isPlaceholder {
-            windows.remove(at: selection.index)
-            selection.removeCurrent()
-            if windows.isEmpty { close(); return }
+        if target.item.isPlaceholder, outcome != .quit { presentPanel(); return }
+
+        let items = windows.map(\.item)
+        var edited = items
+        var index = selection.index
+        switch outcome {
+        case .closed:
+            edited.remove(at: index)
+        case .minimized:
+            edited = WindowEdits.minimized(items, id: target.item.id)
+        case .hidden:
+            edited = WindowEdits.hidden(items, pid: target.item.pid)
+        case .quit:
+            (edited, index) = WindowEdits.quit(items, pid: target.item.pid, selected: index)
         }
+
+        let byID = Dictionary(windows.map { ($0.item.id, $0) }, uniquingKeysWith: { a, _ in a })
+        windows = edited.compactMap { item in byID[item.id].map { $0.with(item: item) } }
+        if windows.isEmpty { close(); return }
+        selection.reset(count: windows.count, index: index)
         presentPanel() // act key may arrive before the delay; show so the user sees the result
     }
 }

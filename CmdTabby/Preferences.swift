@@ -30,6 +30,8 @@ enum PanelScreen: String, PreferenceOption {
     var title: String { self == .mouse ? "Screen with the pointer" : "Primary screen" }
 }
 
+extension SortOrder: PreferenceOption {}
+
 enum AppVisibility: String, PreferenceOption {
     case menuBar, menuBarAndDock, dock
 
@@ -86,6 +88,7 @@ final class Preferences {
             defaults.set(showDelay, forKey: Keys.showDelay)
         }
     }
+    var sortOrder: SortOrder { didSet { defaults.set(sortOrder.rawValue, forKey: Keys.sortOrder) } }
     var includeMinimized: Bool { didSet { defaults.set(includeMinimized, forKey: Keys.includeMinimized) } }
     var includeHiddenApps: Bool { didSet { defaults.set(includeHiddenApps, forKey: Keys.includeHiddenApps) } }
     /// Per-app "show in switcher" rules, by bundle ID. Apps without a rule behave as `.withWindows`.
@@ -148,6 +151,7 @@ final class Preferences {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         showDelay = Self.showDelayRange.clamp(defaults.object(forKey: Keys.showDelay) as? Double ?? 0.12)
+        sortOrder = Self.option(defaults, Keys.sortOrder, default: .recent)
         includeMinimized = defaults.object(forKey: Keys.includeMinimized) as? Bool ?? true
         includeHiddenApps = defaults.object(forKey: Keys.includeHiddenApps) as? Bool ?? true
         appRules = Self.loadRules(defaults)
@@ -221,6 +225,7 @@ final class Preferences {
 
     private enum Keys {
         static let showDelay = "showDelay"
+        static let sortOrder = "sortOrder"
         static let includeMinimized = "includeMinimized"
         static let includeHiddenApps = "includeHiddenApps"
         static let appRules = "appRules"

@@ -48,6 +48,7 @@ final class HotkeyTap: @unchecked Sendable {
     private let handler: @MainActor (SwitcherCommand) -> Void
     private var tap: CFMachPort?
     private var thread: Thread?
+    private let runLoop = OSAllocatedUnfairLock<CFRunLoop?>(initialState: nil)
     private let bindings = OSAllocatedUnfairLock(initialState: Bindings())
     /// Modifiers that must stay held to keep the switcher open. Only touched on the tap thread.
     private var activeModifiers: Shortcut.Modifiers?
@@ -79,8 +80,9 @@ final class HotkeyTap: @unchecked Sendable {
         ) else { return }
         tap = port
 
-        let t = Thread { [port] in
+        let t = Thread { [port, runLoop] in
             let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, port, 0)
+            runLoop.withLock { $0 = CFRunLoopGetCurrent() }
             CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
             CGEvent.tapEnable(tap: port, enable: true)
             CFRunLoopRun()
@@ -91,6 +93,21 @@ final class HotkeyTap: @unchecked Sendable {
         thread = t
     }
 
+    /// Turns the tap off and lets the thread exit, so the system switcher works again. `start()` can
+    /// be called afterwards. Call from the main thread.
+    func stop() {
+        guard let port = tap else { return }
+        CGEvent.tapEnable(tap: port, enable: false)
+        CFMachPortInvalidate(port)
+        runLoop.withLock { loop in
+            if let loop { CFRunLoopStop(loop) }
+            loop = nil
+        }
+        tap = nil
+        thread = nil
+        activeModifiers = nil
+    }
+
     private func send(_ cmd: SwitcherCommand) {
         let h = handler
         DispatchQueue.main.async { MainActor.assumeIsolated { h(cmd) } }
@@ -99,7 +116,7 @@ final class HotkeyTap: @unchecked Sendable {
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
-            if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+            if let tap, AXIsProcessTrusted() { CGEvent.tapEnable(tap: tap, enable: true) }
             return Unmanaged.passUnretained(event)
 
         case .flagsChanged:

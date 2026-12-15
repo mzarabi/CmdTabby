@@ -69,6 +69,14 @@ struct PreferencesTests {
         #expect(!reloaded.includeMinimized)
     }
 
+    @Test func sortOrderDefaultsToRecentAndPersists() {
+        let d = makeDefaults()
+        let prefs = Preferences(defaults: d)
+        #expect(prefs.sortOrder == .recent)
+        prefs.sortOrder = .dockOrder
+        #expect(Preferences(defaults: d).sortOrder == .dockOrder)
+    }
+
     @Test func clampsRanges() {
         let prefs = Preferences(defaults: makeDefaults())
         prefs.showDelay = 9

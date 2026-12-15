@@ -10,21 +10,40 @@ struct LiveWindow {
     /// Where to launch a placeholder from when the app isn't running.
     let appURL: URL?
     let icon: NSImage?
+
+    func with(item: WindowItem) -> LiveWindow {
+        LiveWindow(item: item, ax: ax, app: app, appURL: appURL, icon: icon)
+    }
+}
+
+/// The windows to show and where the focused one sits, so the selection can start one past it.
+struct WindowSnapshot {
+    var windows: [LiveWindow] = []
+    var focusedIndex = 0
 }
 
 @MainActor
 final class WindowCatalog {
-    private(set) var mru = MRUList()
+    private(set) var mru: MRUList
+    private let store: MRUStore
+
+    init(store: MRUStore = MRUStore()) {
+        self.store = store
+        mru = MRUList(ids: store.load())
+    }
 
     /// Enumerates all standard windows (one entry per window, not per app) on the current Space.
-    func snapshot(onlyPID: pid_t? = nil, filter: WindowFilter = WindowFilter(), pinned: [String] = []) -> [LiveWindow] {
+    func snapshot(onlyPID: pid_t? = nil, filter: WindowFilter = WindowFilter(), pinned: [String] = [],
+                  order: SortOrder = .recent) -> WindowSnapshot {
         var result: [LiveWindow] = []
+        var launchDates: [Int32: Date] = [:]
         let myPID = ProcessInfo.processInfo.processIdentifier
 
         for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
             if app.processIdentifier == myPID { continue }
             if let onlyPID, app.processIdentifier != onlyPID { continue }
 
+            if let launched = app.launchDate { launchDates[app.processIdentifier] = launched }
             let axApp = AXUIElementCreateApplication(app.processIdentifier)
             AXUIElementSetMessagingTimeout(axApp, 0.25)
             var value: CFTypeRef?
@@ -54,7 +73,23 @@ final class WindowCatalog {
 
         let combined = onlyPID == nil ? live + placeholders(for: filter, existing: live) : live
         let byItem = Dictionary(combined.map { ($0.item.id, $0) }, uniquingKeysWith: { a, _ in a })
-        return PinOrdering.apply(combined.map(\.item), pinned: pinned).compactMap { byItem[$0.id] }
+        let sorted = WindowSorting.apply(combined.map(\.item), order: order, launchDates: launchDates,
+                                         dockBundleIDs: order == .dockOrder ? Self.dockBundleIDs() : [])
+        let final = PinOrdering.apply(sorted, pinned: pinned).compactMap { byItem[$0.id] }
+
+        // Recent order starts on the previous window (index 1), whatever is pinned. Other orders
+        // start one past the focused window, wherever the sort put it.
+        var focusedIndex = 0
+        if order != .recent, let front = live.first {
+            focusedIndex = final.firstIndex { $0.item.id == front.item.id } ?? 0
+        }
+        return WindowSnapshot(windows: final, focusedIndex: focusedIndex)
+    }
+
+    /// Bundle IDs of the apps pinned in the Dock, left to right.
+    private static func dockBundleIDs() -> [String] {
+        let apps = UserDefaults(suiteName: "com.apple.dock")?.array(forKey: "persistent-apps") as? [[String: Any]] ?? []
+        return apps.compactMap { ($0["tile-data"] as? [String: Any])?["bundle-identifier"] as? String }
     }
 
     /// One entry for each "always show" app that has no windows right now.
@@ -79,7 +114,10 @@ final class WindowCatalog {
         return result
     }
 
-    func didActivate(_ id: UInt32) { mru.bump(id) }
+    func didActivate(_ id: UInt32) {
+        mru.bump(id)
+        store.save(mru.ids)
+    }
 
     // MARK: helpers
 

@@ -45,6 +45,15 @@ struct SwitcherSettingsView: View {
             }
 
             SettingsSection(title: "Windows") {
+                SettingsRow(
+                    title: "Sort by",
+                    subtitle: "Pinned apps always come first. Other orders start on the window after the one you're in."
+                ) {
+                    Picker("", selection: $preferences.sortOrder) {
+                        ForEach(SortOrder.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                }
                 SettingsRow(title: "Include minimized windows") {
                     SettingsSwitch(isOn: $preferences.includeMinimized)
                 }

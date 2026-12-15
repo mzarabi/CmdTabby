@@ -23,4 +23,12 @@ public struct WindowItem: Hashable, Identifiable {
         self.isAppHidden = isAppHidden
         self.isPlaceholder = isPlaceholder
     }
+
+    /// A copy with the given state changed. Used to keep the open panel in step with what the user just did.
+    public func updating(isMinimized: Bool? = nil, isAppHidden: Bool? = nil) -> WindowItem {
+        WindowItem(id: id, pid: pid, appName: appName, title: title,
+                   isMinimized: isMinimized ?? self.isMinimized,
+                   isAppHidden: isAppHidden ?? self.isAppHidden,
+                   bundleID: bundleID, isPlaceholder: isPlaceholder)
+    }
 }
