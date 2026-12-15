@@ -82,15 +82,15 @@ class SwitcherCell: NSView {
             layer.shadowOpacity = 0
             return
         }
-        // A thin, soft ring floating just outside the icon: almost no fill, a gentle glow.
+        // A thin, soft ring floating outside the icon: no fill, just a faint glow.
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         let edge = dark ? NSColor.white : NSColor.black
-        layer.borderWidth = 2
-        layer.borderColor = edge.withAlphaComponent(dark ? 0.4 : 0.3).cgColor
-        layer.backgroundColor = edge.withAlphaComponent(dark ? 0.05 : 0.04).cgColor
+        layer.borderWidth = 1.5
+        layer.borderColor = edge.withAlphaComponent(dark ? 0.5 : 0.35).cgColor
+        layer.backgroundColor = NSColor.clear.cgColor
         layer.shadowColor = edge.cgColor
-        layer.shadowOpacity = dark ? 0.35 : 0.2
-        layer.shadowRadius = 8
+        layer.shadowOpacity = dark ? 0.3 : 0.18
+        layer.shadowRadius = 6
         layer.shadowOffset = .zero
     }
 
@@ -109,7 +109,7 @@ class SwitcherCell: NSView {
         let label = NSTextField(labelWithString: item.appName)
         label.font = style.font.font(size: 14 * style.textScale, weight: .semibold)
         label.alignment = alignment
-        label.lineBreakMode = .byTruncatingTail
+        Self.makeSingleLine(label)
         return label
     }
 
@@ -127,8 +127,17 @@ class SwitcherCell: NSView {
         let label = NSTextField(labelWithAttributedString: text)
         label.font = style.font.font(size: 12 * style.textScale, weight: .regular)
         label.alignment = alignment
-        label.lineBreakMode = .byTruncatingTail
+        Self.makeSingleLine(label)
         return label
+    }
+
+    /// One line, cut off with "…" when it doesn't fit, never wrapped onto more lines.
+    private static func makeSingleLine(_ label: NSTextField) {
+        label.maximumNumberOfLines = 1
+        label.usesSingleLineMode = true
+        label.lineBreakMode = .byTruncatingTail
+        label.cell?.truncatesLastVisibleLine = true
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     }
 }
 
@@ -145,11 +154,11 @@ private final class StripCell: SwitcherCell {
         stack.orientation = .vertical
         stack.alignment = .centerX
         stack.spacing = 4
-        stack.setCustomSpacing(10, after: iconView)
+        stack.setCustomSpacing(PanelMetrics.iconToLabelGap, after: iconView)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
 
-        let maxText = metrics.cellWidth - 2 * PanelMetrics.stripInset
+        let maxText = metrics.cellWidth - 2 * PanelMetrics.stripLabelInset
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: metrics.cellWidth),
             heightAnchor.constraint(equalToConstant: metrics.cellHeight),

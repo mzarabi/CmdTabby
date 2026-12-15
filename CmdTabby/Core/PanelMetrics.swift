@@ -28,14 +28,18 @@ public struct PanelMetrics: Equatable {
 
     /// Room between a tile's edge and its contents, so the selection highlight doesn't hug the text.
     public static let stripInset: CGFloat = 14
+    /// Gap between the icon and the labels, wide enough that the selection ring doesn't touch the name.
+    public static let iconToLabelGap: CGFloat = 14
+    /// Labels may use the tile's width minus this on each side, then truncate with "…".
+    public static let stripLabelInset: CGFloat = 6
 
-    public var stripCellWidth: CGFloat { icon + 44 }
+    public var stripCellWidth: CGFloat { icon + 36 }
 
     public var stripCellHeight: CGFloat {
         let labels = [showNames ? 17 * textScale : nil, showTitles ? 15 * textScale : nil].compactMap { $0 }
         guard !labels.isEmpty else { return Self.stripInset + icon + Self.stripInset }
         let gaps = CGFloat(labels.count - 1) * 4
-        return Self.stripInset + icon + 10 + labels.reduce(0, +) + gaps + Self.stripInset
+        return Self.stripInset + icon + Self.iconToLabelGap + labels.reduce(0, +) + gaps + Self.stripInset
     }
 
     // MARK: List

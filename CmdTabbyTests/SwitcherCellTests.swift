@@ -1,0 +1,59 @@
+import AppKit
+import Testing
+@testable import CmdTabby
+
+@MainActor
+final class SwitcherCellTests {
+    private var windows: [NSWindow] = []
+    private let style = CellStyle(font: .system, textScale: 1, selection: .glass, radius: 26, showNames: true, showTitles: true)
+
+    private func labels(in view: NSView) -> [NSTextField] {
+        view.subviews.flatMap { sub in (sub as? NSTextField).map { [$0] } ?? labels(in: sub) }
+    }
+
+    private func laidOutCell(title: String, metrics: PanelMetrics) -> SwitcherCell {
+        let item = WindowItem(id: 1, pid: 1, appName: "Rex", title: title, isMinimized: false)
+        let cell = SwitcherCell.make(item: item, icon: nil, metrics: metrics, style: style)
+        // Lay out inside a real (offscreen) window, like the panel does.
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
+        host.addSubview(cell)
+        NSLayoutConstraint.activate([
+            cell.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            cell.topAnchor.constraint(equalTo: host.topAnchor),
+        ])
+        let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: true)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        windows.append(window)
+        return cell
+    }
+
+    @Test func longTitleStaysOnOneLineInsideTheTile() throws {
+        let metrics = PanelMetrics(isList: false, icon: 96)
+        let long = "zsh ~/Repos/personal/CmdTabby - app-icon task with a very very long name indeed"
+        let cell = laidOutCell(title: long, metrics: metrics)
+
+        let title = try #require(labels(in: cell).first { $0.stringValue.contains("zsh") })
+        // Auto Layout constrains the alignment rect, which can differ slightly from the frame.
+        #expect(title.alignmentRect(forFrame: title.frame).width <= metrics.cellWidth - 2 * PanelMetrics.stripLabelInset + 0.5)
+        #expect(title.frame.width <= metrics.cellWidth, "the title must stay inside its tile")
+        #expect(title.frame.width < 200, "a long title must be cut off, not shown in full")
+        #expect(title.frame.height < 20, "a wrapped title would be several lines tall")
+        #expect(cell.frame.size == CGSize(width: metrics.cellWidth, height: metrics.cellHeight))
+    }
+
+    @Test func shortTitleIsNotStretched() throws {
+        let metrics = PanelMetrics(isList: false, icon: 96)
+        let cell = laidOutCell(title: "Home", metrics: metrics)
+        let title = try #require(labels(in: cell).first { $0.stringValue.contains("Home") })
+        #expect(title.frame.width < 60)
+    }
+
+    @Test func longTitleStaysOnOneLineInTheList() throws {
+        let metrics = PanelMetrics(isList: true, icon: 96)
+        let cell = laidOutCell(title: String(repeating: "very long title ", count: 12), metrics: metrics)
+        let title = try #require(labels(in: cell).first { $0.stringValue.contains("very long") })
+        #expect(title.frame.height < 20)
+        #expect(title.frame.maxX <= metrics.listRowWidth)
+    }
+}
