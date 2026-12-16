@@ -37,10 +37,9 @@ final class WindowCatalog {
                   order: SortOrder = .recent) -> WindowSnapshot {
         var result: [LiveWindow] = []
         var launchDates: [Int32: Date] = [:]
-        let myPID = ProcessInfo.processInfo.processIdentifier
 
+        // CmdTabby is included too: it's only `.regular` with a window to list while Settings is open.
         for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
-            if app.processIdentifier == myPID { continue }
             if let onlyPID, app.processIdentifier != onlyPID { continue }
 
             if let launched = app.launchDate { launchDates[app.processIdentifier] = launched }
