@@ -105,8 +105,14 @@ class SwitcherCell: NSView {
         if let title = titleField {
             let weight: NSFont.Weight = isSelected && style.boldSelectedTitle ? .bold : .regular
             let text = NSMutableAttributedString(attributedString: title.attributedStringValue)
+            // Adding alpha resolves the color right away, so it has to happen in this view's appearance,
+            // which includes the light/dark override.
+            var color = NSColor.labelColor
+            effectiveAppearance.performAsCurrentDrawingAppearance {
+                color = NSColor.labelColor.withAlphaComponent(0.38)
+            }
             text.addAttributes([
-                .foregroundColor: NSColor.labelColor.withAlphaComponent(0.38),
+                .foregroundColor: color,
                 .font: style.font.font(size: 12 * style.textScale, weight: weight),
             ], range: NSRange(location: 0, length: text.length))
             title.attributedStringValue = text

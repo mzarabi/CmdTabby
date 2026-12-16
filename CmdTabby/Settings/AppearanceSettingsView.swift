@@ -4,20 +4,33 @@ struct AppearanceSettingsView: View {
     @Bindable var preferences: Preferences
 
     var body: some View {
-        SettingsPage {
-            previewSection
-            lookSection
-            layoutSection
-            textSection
-            privacySection
+        // The preview sits outside the scroll view, so it stays in sight while changing options further down.
+        VStack(spacing: 0) {
+            AppearancePreview(preferences: preferences)
+                .padding(.horizontal, 24)
+                .padding(.top, 20)
+            SettingsPage {
+                lookSection
+                layoutSection
+                textSection
+                privacySection
+                resetSection
+            }
+            // Rows fade out before they reach the preview, instead of being cut off against its edge.
+            // The fade is shorter than the page's top padding, so nothing is faded until you scroll.
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 18)
+                    Color.black
+                }
+            }
+            .padding(.top, 8)
         }
     }
 
-    private var previewSection: some View {
+    private var resetSection: some View {
         SettingsSection {
-            SettingsRow(title: "Preview", subtitle: "Shows the switcher for a few seconds, using your open windows.") {
-                Button("Show Preview") { preferences.onPreview() }
-            }
             SettingsRow(title: "Reset appearance", subtitle: "Puts look, layout and text back to the defaults.") {
                 Button("Reset") { preferences.resetAppearance() }
             }

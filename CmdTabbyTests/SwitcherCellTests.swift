@@ -70,6 +70,22 @@ final class SwitcherCellTests {
         #expect(cell.frame.size == CGSize(width: metrics.cellWidth, height: metrics.cellHeight))
     }
 
+    @Test(arguments: [ColorSchemeOverride.light, .dark])
+    func titleColorFollowsTheAppearanceOverride(scheme: ColorSchemeOverride) throws {
+        let cell = laidOutCell(title: "Home", metrics: PanelMetrics(isList: false, icon: 96))
+        let opposite = try #require(NSAppearance(named: scheme == .light ? .darkAqua : .aqua))
+        cell.window?.appearance = scheme.appearance
+        // Restyle while the other appearance is current, as happens when the override differs from macOS.
+        opposite.performAsCurrentDrawingAppearance {
+            MainActor.assumeIsolated { cell.setSelected(true, animated: false) }
+        }
+
+        let title = try #require(labels(in: cell).first { $0.stringValue.contains("Home") })
+        let color = try #require((title.attributedStringValue.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor)?
+            .usingColorSpace(.sRGB))
+        #expect((color.brightnessComponent < 0.5) == (scheme == .light))
+    }
+
     @Test func shortTitleIsNotStretched() throws {
         let metrics = PanelMetrics(isList: false, icon: 96)
         let cell = laidOutCell(title: "Home", metrics: metrics)
