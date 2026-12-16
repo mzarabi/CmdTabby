@@ -10,6 +10,7 @@ struct AppearancePreview: View {
         // Read here, so Observation re-renders the preview when any of them changes.
         let settings = Settings(
             theme: preferences.panelTheme, colorScheme: preferences.colorScheme, selection: preferences.selectionStyle,
+            liquid: preferences.liquidSelection,
             cornerRadius: preferences.cornerRadius, opacity: preferences.panelOpacity,
             layout: preferences.layoutStyle, iconSize: preferences.iconSize, spacing: preferences.itemSpacing,
             maxPerRow: preferences.maxPerRow, textSize: preferences.textSize, font: preferences.fontDesign,
@@ -29,6 +30,7 @@ struct AppearancePreview: View {
         let theme: PanelTheme
         let colorScheme: ColorSchemeOverride
         let selection: SelectionStyle
+        let liquid: Bool
         let cornerRadius, opacity: Double
         let layout: LayoutStyle
         let iconSize: IconSize

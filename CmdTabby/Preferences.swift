@@ -108,6 +108,8 @@ final class Preferences {
     var panelTheme: PanelTheme { didSet { defaults.set(panelTheme.rawValue, forKey: Keys.panelTheme) } }
     var colorScheme: ColorSchemeOverride { didSet { defaults.set(colorScheme.rawValue, forKey: Keys.colorScheme) } }
     var selectionStyle: SelectionStyle { didSet { defaults.set(selectionStyle.rawValue, forKey: Keys.selectionStyle) } }
+    /// Whether the glass selection moves as liquid. Off, it slides.
+    var liquidSelection: Bool { didSet { defaults.set(liquidSelection, forKey: Keys.liquidSelection) } }
     var cornerRadius: Double {
         didSet {
             let clamped = Self.cornerRadiusRange.clamp(cornerRadius)
@@ -161,6 +163,7 @@ final class Preferences {
         panelTheme = Self.option(defaults, Keys.panelTheme, default: .glass)
         colorScheme = Self.option(defaults, Keys.colorScheme, default: .system)
         selectionStyle = Self.option(defaults, Keys.selectionStyle, default: .glass)
+        liquidSelection = defaults.object(forKey: Keys.liquidSelection) as? Bool ?? true
         cornerRadius = Self.cornerRadiusRange.clamp(defaults.object(forKey: Keys.cornerRadius) as? Double ?? 40)
         layoutStyle = Self.option(defaults, Keys.layoutStyle, default: .strip)
         itemSpacing = Self.itemSpacingRange.clamp(defaults.object(forKey: Keys.itemSpacing) as? Double ?? 0)
@@ -188,6 +191,7 @@ final class Preferences {
         panelTheme = .glass
         colorScheme = .system
         selectionStyle = .glass
+        liquidSelection = true
         cornerRadius = 40
         panelOpacity = 1
         layoutStyle = .strip
@@ -237,6 +241,7 @@ final class Preferences {
         static let panelTheme = "panelTheme"
         static let colorScheme = "colorScheme"
         static let selectionStyle = "selectionStyle"
+        static let liquidSelection = "liquidSelection"
         static let cornerRadius = "cornerRadius"
         static let layoutStyle = "layoutStyle"
         static let itemSpacing = "itemSpacing"
