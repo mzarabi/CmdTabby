@@ -37,7 +37,7 @@ struct AppsSettingsView: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
-                        .frame(width: 250)
+                        .fixedSize()
                         RemoveButton { preferences.appRules[id] = nil }
                     }
                     .padding(.horizontal, 14)
