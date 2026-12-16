@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import SwiftUI
 
 /// The switcher with a few sample apps on top of the desktop wallpaper, updated as the settings change.
@@ -164,9 +165,21 @@ final class AppearancePreviewStage: NSView {
         content.select((content.selectedIndex + 1) % windows.count)
     }
 
+    /// Decodes the image at no more than `maxPixels` on its long side. Wallpapers are often 5K or more,
+    /// which would be tens of megabytes decoded in full.
+    static func thumbnail(of url: URL, maxPixels: Int) -> CGImage? {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+        ]
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
+
     private static func wallpaperImage() -> CGImage? {
         if let screen = NSScreen.main, let url = NSWorkspace.shared.desktopImageURL(for: screen),
-           let image = NSImage(contentsOf: url)?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+           let image = thumbnail(of: url, maxPixels: 1400) {
             return image
         }
         let size = 256

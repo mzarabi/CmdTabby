@@ -46,6 +46,13 @@ final class SwitcherPanel: NSPanel {
         content?.select(index)
     }
 
+    /// Hides the panel and lets go of everything it was showing. The next `show` builds it again.
+    func dismiss() {
+        orderOut(nil)
+        contentView = nil
+        content = nil
+    }
+
     // MARK: Placement
 
     private func targetScreen() -> NSScreen? {

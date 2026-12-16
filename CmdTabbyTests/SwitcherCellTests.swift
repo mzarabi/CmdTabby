@@ -3,6 +3,39 @@ import Testing
 @testable import CmdTabby
 
 @MainActor
+struct MemoryTests {
+    @Test func dismissedPanelLetsGoOfItsViews() throws {
+        let name = "CmdTabbyTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let panel = SwitcherPanel(preferences: Preferences(defaults: defaults))
+
+        autoreleasepool {
+            let item = WindowItem(id: 1, pid: 1, appName: "A", title: "t", isMinimized: false)
+            panel.show(windows: [item], icons: [:], selected: 0)
+            #expect(panel.contentView?.subviews.isEmpty == false)
+            panel.dismiss()
+        }
+        #expect(!panel.isVisible)
+        #expect(panel.contentView?.subviews.isEmpty ?? true)
+    }
+
+    @Test func wallpaperIsDecodedSmall() throws {
+        let context = try #require(CGContext(data: nil, width: 4000, height: 2000, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpaceCreateDeviceRGB(),
+                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let blank = try #require(context.makeImage())
+        let png = try #require(NSBitmapImageRep(cgImage: blank).representation(using: .png, properties: [:]))
+        let url = FileManager.default.temporaryDirectory.appending(path: "CmdTabbyTests-\(UUID().uuidString).png")
+        try png.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let image = try #require(AppearancePreviewStage.thumbnail(of: url, maxPixels: 1400))
+        #expect(image.width == 1400 && image.height == 700)
+    }
+}
+
+@MainActor
 struct SwitcherPanelTests {
     @Test(arguments: [ColorSchemeOverride.light, .dark])
     func solidBackgroundFollowsTheAppearanceOverride(scheme: ColorSchemeOverride) throws {

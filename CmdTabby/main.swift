@@ -7,7 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private lazy var controller = SwitcherController(preferences: preferences)
-    private lazy var settings = SettingsWindowController(preferences: preferences)
+    /// Only exists while Settings is open: its SwiftUI views are too heavy to keep around in a background app.
+    private var settings: SettingsWindowController?
     private var tap: HotkeyTap!
     private var permissionTimer: Timer?
     private var permissionObserver: NSObjectProtocol?
@@ -15,10 +16,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusLine.isEnabled = false
-        settings.onVisibilityChange = { [weak self] open in
-            self?.settingsOpen = open
-            self?.applyVisibility()
-        }
         preferences.onAppVisibilityChange = { [weak self] in self?.applyVisibility() }
         applyVisibility()
 
@@ -41,7 +38,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                    appWindows: recording ? nil : preferences.appWindowsShortcut)
     }
 
-    @objc private func showSettings() { settings.show() }
+    @objc private func showSettings() {
+        let controller = settings ?? makeSettings()
+        settings = controller
+        controller.show()
+    }
+
+    private func makeSettings() -> SettingsWindowController {
+        let controller = SettingsWindowController(preferences: preferences)
+        controller.onVisibilityChange = { [weak self] open in
+            guard let self else { return }
+            settingsOpen = open
+            applyVisibility()
+            guard !open else { return }
+            // Let the window finish closing first. It may have been reopened by then.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, !settingsOpen else { return }
+                settings?.window?.contentViewController = nil
+                settings = nil
+            }
+        }
+        return controller
+    }
 
     private func applyVisibility() {
         let visibility = preferences.appVisibility
@@ -52,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Switching policy deactivates the app and hides the window; bring it back.
             if settingsOpen {
                 NSApp.activate()
-                settings.window?.makeKeyAndOrderFront(nil)
+                settings?.window?.makeKeyAndOrderFront(nil)
             }
         }
 

@@ -76,7 +76,9 @@ final class SwitcherController {
     private func close() {
         isOpen = false
         showTask?.cancel()
-        panel.orderOut(nil)
+        panel.dismiss()
+        // Don't hold on to app icons and window handles until the next switch.
+        windows = []
     }
 
     private enum Outcome { case closed, minimized, hidden, quit }
