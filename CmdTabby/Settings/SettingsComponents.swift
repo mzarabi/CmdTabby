@@ -122,12 +122,22 @@ struct SettingsSlider<Readout: View>: View {
 
     var body: some View {
         HStack {
-            Slider(value: $value, in: range, step: step)
+            // Snapped by hand: passing `step` to Slider draws tick marks under the track.
+            Slider(value: snapped, in: range)
                 .frame(width: 140)
             readout
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
-                .frame(width: 76, alignment: .trailing)
+                .frame(width: 52, alignment: .trailing)
+        }
+    }
+
+    private var snapped: Binding<Double> {
+        Binding {
+            value
+        } set: {
+            let stepped = range.lowerBound + (($0 - range.lowerBound) / step).rounded() * step
+            value = min(max(stepped, range.lowerBound), range.upperBound)
         }
     }
 }
