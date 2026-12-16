@@ -32,8 +32,8 @@ struct AppearanceSettingsView: View {
             SettingsRow(title: "Appearance", subtitle: "Light or dark, regardless of macOS.") {
                 segmented($preferences.colorScheme)
             }
-            SettingsRow(title: "Selection color", subtitle: "Highlights the window you're about to switch to.") {
-                menu($preferences.selectionColor)
+            SettingsRow(title: "Selection style", subtitle: "Highlights the window you're about to switch to.") {
+                segmented($preferences.selectionStyle)
             }
             SettingsRow(title: "Corner radius") {
                 SettingsSlider(value: $preferences.cornerRadius, range: Preferences.cornerRadiusRange, step: 1) {

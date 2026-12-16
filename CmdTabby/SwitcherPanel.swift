@@ -4,6 +4,11 @@ import AppKit
 final class SwitcherPanel: NSPanel {
     private let preferences: Preferences
     private var cells: [SwitcherCell] = []
+    /// Only there with the glass selection style; the other styles are drawn by the cells.
+    private var plate: SelectionPlateView?
+    private var metrics = PanelMetrics(isList: false, icon: 0)
+    private var perRow = 1
+    private var selectedIndex = 0
 
     init(preferences: Preferences) {
         self.preferences = preferences
@@ -24,9 +29,9 @@ final class SwitcherPanel: NSPanel {
     func show(windows: [WindowItem], icons: [UInt32: NSImage], selected: Int) {
         let screen = targetScreen()
         let visible = screen?.visibleFrame ?? .zero
-        let metrics = currentMetrics()
+        metrics = currentMetrics()
         let style = CellStyle(font: preferences.fontDesign, textScale: preferences.textSize.scale,
-                              selection: preferences.selectionColor,
+                              selection: preferences.selectionStyle,
                               radius: CGFloat(preferences.cornerRadius) * 0.65,
                               showNames: metrics.showNames, showTitles: metrics.showTitles,
                               titleAlignment: preferences.titleAlignment, labelPosition: preferences.labelPosition,
@@ -39,18 +44,24 @@ final class SwitcherPanel: NSPanel {
 
         cells = windows.map { SwitcherCell.make(item: $0, icon: icons[$0.id], metrics: metrics, style: style) }
         let content = makeContent(metrics: metrics, availableWidth: visible.width)
+        plate = preferences.selectionStyle == .glass ? addPlate(to: content) : nil
         contentView = makeBackground(around: content)
 
         let size = content.fittingSize
         setFrame(NSRect(x: visible.midX - size.width / 2, y: originY(in: visible, height: size.height),
                         width: size.width, height: size.height), display: true)
-        select(selected)
+        contentView?.layoutSubtreeIfNeeded()
+        select(selected, animated: false)
         orderFrontRegardless()
         invalidateShadow()
     }
 
-    func select(_ index: Int) {
-        for (i, c) in cells.enumerated() { c.isSelected = i == index }
+    func select(_ index: Int, animated: Bool = true) {
+        for (i, c) in cells.enumerated() { c.setSelected(i == index, animated: animated) }
+        let cell = cells.indices.contains(index) ? cells[index] : nil
+        let slide = animated && metrics.slides(from: selectedIndex, to: index, perRow: perRow)
+        selectedIndex = index
+        plate?.move(to: cell?.selectionAnchor, cornerRadius: cell?.selectionRadius ?? 0, animated: slide)
     }
 
     // MARK: Building
@@ -64,7 +75,7 @@ final class SwitcherPanel: NSPanel {
     }
 
     private func makeContent(metrics: PanelMetrics, availableWidth: CGFloat) -> NSStackView {
-        let perRow = metrics.itemsPerRow(availableWidth: availableWidth, maxPerRow: preferences.maxPerRow)
+        perRow = metrics.itemsPerRow(availableWidth: availableWidth, maxPerRow: preferences.maxPerRow)
         let rows = NSStackView()
         rows.orientation = .vertical
         rows.alignment = .centerX
@@ -78,6 +89,19 @@ final class SwitcherPanel: NSPanel {
             rows.addArrangedSubview(row)
         }
         return rows
+    }
+
+    private func addPlate(to content: NSStackView) -> SelectionPlateView {
+        let plate = SelectionPlateView()
+        plate.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(plate, positioned: .below, relativeTo: nil)
+        NSLayoutConstraint.activate([
+            plate.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            plate.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            plate.topAnchor.constraint(equalTo: content.topAnchor),
+            plate.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+        ])
+        return plate
     }
 
     /// Wraps the content in the chosen theme's background.
@@ -95,9 +119,8 @@ final class SwitcherPanel: NSPanel {
             pin(content, in: effect)
             return effect
         case .solid:
-            let solid = NSView()
+            let solid = SolidBackgroundView()
             solid.wantsLayer = true
-            solid.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
             round(solid, radius: radius)
             pin(content, in: solid)
             return solid
@@ -176,6 +199,26 @@ final class SwitcherPanel: NSPanel {
         case .top: return visible.maxY - edgeMargin - height
         case .center: return visible.midY - height / 2
         case .bottom: return visible.minY + edgeMargin
+        }
+    }
+}
+
+/// The solid theme's fill. A `CGColor` doesn't adapt, so it's resolved in the view's own appearance, which
+/// includes the light/dark override, and again whenever that changes.
+private final class SolidBackgroundView: NSView {
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateColor()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateColor()
+    }
+
+    private func updateColor() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
         }
     }
 }

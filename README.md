@@ -35,7 +35,7 @@ A fast tap switches straight away and the panel never appears. Hold the modifier
 While the switcher is open, **W** closes the selected window, **M** minimizes it, **H** hides its app and **Q** quits it. Arrow keys move the selection and **Esc** cancels.
 
 **Liquid Glass, and your look.**
-The default theme is clear Liquid Glass with a soft frosted plate behind the selected icon. Prefer something calmer? Pick Frosted or Solid, force light or dark, choose a selection color, and tune corner radius and opacity.
+The default theme is clear Liquid Glass with a soft frosted plate behind the selected icon. Prefer something calmer? Pick Frosted or Solid, force light or dark, switch the selection to a glow in the app icon’s color or a tvOS-style lift, and tune corner radius and opacity.
 
 **Layout and labels.**
 A strip of big icons or a list with one window per row. Choose the icon size, spacing, where the panel sits and which screen it opens on. Labels are tunable too: text size, font, title alignment and position, where long titles get their ellipsis, bold selected titles and status icons for hidden or minimized windows. **Show Preview** in Settings lets you see changes without pressing the shortcut.
@@ -61,12 +61,12 @@ Built in Swift and AppKit for macOS 26. CmdTabby makes no network connections an
 
 | Page | What's in it |
 | --- | --- |
-| **General** | Accessibility status, launch at login, and where CmdTabby lives: menu bar, Dock or both. |
+| **General** | Accessibility status, launch at login, and where CmdTabby lives: menu bar, Dock, both or neither. |
 | **Switcher** | The two shortcuts, show delay, and whether minimized and hidden-app windows are included. |
-| **Appearance** | Theme, light or dark, selection color, corner radius, opacity, layout, icon size, spacing, position, screen, labels and privacy. |
+| **Appearance** | Theme, light or dark, selection style, corner radius, opacity, layout, icon size, spacing, position, screen, labels and privacy. |
 | **Apps** | Per-app *Always / With windows / Never* rules and pinned apps. |
 
-The Dock icon appears whenever Settings is open, even if CmdTabby normally lives only in the menu bar. Launching CmdTabby again from Finder or Spotlight opens Settings, which is the way back in if you hide the menu bar icon.
+The Dock icon appears whenever Settings is open, even if CmdTabby normally lives only in the menu bar. Launching CmdTabby again from Finder or Spotlight opens Settings, which is the way back in if you hide the menu bar icon or choose Neither.
 
 ## Shortcuts
 

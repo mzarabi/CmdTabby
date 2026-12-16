@@ -21,28 +21,15 @@ enum ColorSchemeOverride: String, PreferenceOption {
     }
 }
 
-enum SelectionColor: String, PreferenceOption {
-    case glass, system, white, blue, purple, pink, red, orange, green, graphite
+enum SelectionStyle: String, PreferenceOption {
+    /// A frosted plate that slides between icons.
+    case glass
+    /// A soft halo in the app icon's own color.
+    case glow
+    /// The icon grows a little and casts a shadow.
+    case lift
 
-    var title: String { self == .system ? "System accent" : rawValue.capitalized }
-
-    /// A translucent, softly glowing ring instead of a solid colored one.
-    var isGlass: Bool { self == .glass }
-
-    var color: NSColor {
-        switch self {
-        case .glass: .white
-        case .system: .controlAccentColor
-        case .white: .white
-        case .blue: .systemBlue
-        case .purple: .systemPurple
-        case .pink: .systemPink
-        case .red: .systemRed
-        case .orange: .systemOrange
-        case .green: .systemGreen
-        case .graphite: .systemGray
-        }
-    }
+    var title: String { rawValue.capitalized }
 }
 
 enum LayoutStyle: String, PreferenceOption {

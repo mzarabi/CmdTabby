@@ -4,7 +4,7 @@ import AppKit
 struct CellStyle {
     let font: FontDesign
     let textScale: CGFloat
-    let selection: SelectionColor
+    let selection: SelectionStyle
     let radius: CGFloat
     let showNames: Bool
     let showTitles: Bool
@@ -16,11 +16,16 @@ struct CellStyle {
 }
 
 /// One window in the switcher: an icon with labels, as a tile (strip) or a row (list).
-/// Selection is shown by an outline around the icon and a brighter app name, not by highlighting the whole cell.
+/// Selection is shown on the icon (see `SelectionStyle`) and by a brighter app name, not by highlighting the whole cell.
 class SwitcherCell: NSView {
-    var isSelected = false { didSet { updateAppearance() } }
+    private(set) var isSelected = false
     private let style: CellStyle
-    private var outline: NSView?
+    /// The area around the icon that selection is drawn in: the glass plate goes here, and so does the glow.
+    private(set) var selectionAnchor: NSView?
+    private(set) var selectionRadius: CGFloat = 0
+    private var icon: NSImageView?
+    private var colorKey = ""
+    private var glow: CAGradientLayer?
     private var nameField: NSTextField?
     private var titleField: NSTextField?
 
@@ -39,10 +44,14 @@ class SwitcherCell: NSView {
     }
 
     /// Call once, after the subviews are in place.
-    fileprivate func finishSetup(icon: NSView, iconSize: CGFloat, name: NSTextField?, title: NSTextField?) {
+    fileprivate func finishSetup(item: WindowItem, icon: NSImageView, iconSize: CGFloat,
+                                 name: NSTextField?, title: NSTextField?) {
+        self.icon = icon
+        colorKey = item.bundleID ?? item.appName
+        icon.wantsLayer = true
         let ring = NSView()
         ring.wantsLayer = true
-        ring.layer?.cornerRadius = min(style.radius, (iconSize + 2 * ringOutset) / 2)
+        selectionRadius = min(style.radius, (iconSize + 2 * ringOutset) / 2)
         ring.translatesAutoresizingMaskIntoConstraints = false
         addSubview(ring, positioned: .below, relativeTo: icon)
         NSLayoutConstraint.activate([
@@ -51,15 +60,35 @@ class SwitcherCell: NSView {
             ring.topAnchor.constraint(equalTo: icon.topAnchor, constant: -ringOutset),
             ring.bottomAnchor.constraint(equalTo: icon.bottomAnchor, constant: ringOutset),
         ])
-        outline = ring
+        selectionAnchor = ring
         nameField = name
         titleField = title
         updateAppearance()
     }
 
-    /// How far the outline sits outside the icon.
-    /// Glass: the plate sits just outside the icon, a soft frame around it.
-    private var ringOutset: CGFloat { style.selection.isGlass ? 4 : 6 }
+    /// How far the selection area reaches outside the icon.
+    private var ringOutset: CGFloat { 4 }
+
+    func setSelected(_ selected: Bool, animated: Bool) {
+        guard selected != isSelected else { return }
+        isSelected = selected
+        let animate = animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = animate ? 0.16 : 0
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            context.allowsImplicitAnimation = animate
+            CATransaction.begin()
+            CATransaction.setDisableActions(!animate)
+            updateAppearance()
+            CATransaction.commit()
+        }
+    }
+
+    override func layout() {
+        super.layout()
+        // Both depend on the laid-out size.
+        updateSelectionEffect()
+    }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
@@ -67,7 +96,7 @@ class SwitcherCell: NSView {
     }
 
     private func updateAppearance() {
-        updateOutline()
+        updateSelectionEffect()
         nameField?.textColor = isSelected ? .labelColor : .secondaryLabelColor
         // The title is an attributed string, so color and font go on the text itself; the field's own
         // `textColor` would be ignored and the text would fall back to full white.
@@ -82,29 +111,82 @@ class SwitcherCell: NSView {
         }
     }
 
-    /// Glass: a soft frosted plate behind the icon. Otherwise: a solid colored ring.
-    private func updateOutline() {
-        guard let layer = outline?.layer else { return }
-        guard isSelected else {
-            layer.borderWidth = 0
-            layer.backgroundColor = NSColor.clear.cgColor
-            layer.shadowOpacity = 0
-            return
+    /// Glass is drawn by the panel's `SelectionPlateView`; the other two are drawn here.
+    private func updateSelectionEffect() {
+        switch style.selection {
+        case .glass: break
+        case .glow: updateGlow()
+        case .lift: updateLift()
         }
-        guard style.selection.isGlass else {
-            layer.borderWidth = 3
-            layer.borderColor = style.selection.color.withAlphaComponent(0.95).cgColor
-            layer.backgroundColor = NSColor.clear.cgColor
-            layer.shadowOpacity = 0
-            return
+    }
+
+    /// Icon colors by app, sampled the first time an app is selected. `nil` inside means "no usable color".
+    private static var iconColors: [String: DominantColor.RGB?] = [:]
+
+    private func glowColor() -> NSColor {
+        let sampled: DominantColor.RGB?
+        if let cached = Self.iconColors[colorKey] {
+            sampled = cached
+        } else {
+            let image = icon?.image?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            sampled = image.flatMap(DominantColor.of)
+            // An icon that didn't load gets another try next time.
+            if image != nil { Self.iconColors.updateValue(sampled, forKey: colorKey) }
         }
-        // A frosted plate behind the icon, with no edge line: it separates from the glass on its own.
-        // Light mode needs a heavier fill because the glass behind it is lighter.
+        if let c = sampled { return NSColor(srgbRed: c.red, green: c.green, blue: c.blue, alpha: 1) }
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        layer.backgroundColor = (dark ? NSColor.white.withAlphaComponent(0.14)
-                                      : NSColor.black.withAlphaComponent(0.30)).cgColor
-        layer.borderWidth = 0
-        layer.shadowOpacity = 0
+        return dark ? .white : .darkGray
+    }
+
+    private func updateGlow() {
+        guard let anchor = selectionAnchor, let layer = anchor.layer else { return }
+        layer.masksToBounds = false
+        guard isSelected else {
+            glow?.opacity = 0
+            return
+        }
+        let halo = glow ?? makeGlow(in: layer)
+        let color = glowColor()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        // Reaches past the icon on every side, but stays inside the panel's padding.
+        let outset = anchor.bounds.width * 0.22
+        halo.frame = anchor.bounds.insetBy(dx: -outset, dy: -outset)
+        halo.colors = [0.85, 0.6, 0.2, 0].map { color.withAlphaComponent($0).cgColor }
+        CATransaction.commit()
+        halo.opacity = 1
+    }
+
+    private func makeGlow(in layer: CALayer) -> CAGradientLayer {
+        let halo = CAGradientLayer()
+        halo.type = .radial
+        halo.startPoint = CGPoint(x: 0.5, y: 0.5)
+        halo.endPoint = CGPoint(x: 1, y: 1)
+        halo.locations = [0, 0.58, 0.8, 1]
+        halo.opacity = 0
+        layer.addSublayer(halo)
+        glow = halo
+        return halo
+    }
+
+    private func updateLift() {
+        guard let icon, let layer = icon.layer else { return }
+        layer.masksToBounds = false
+        guard isSelected else {
+            layer.transform = CATransform3DIdentity
+            layer.shadowOpacity = 0
+            return
+        }
+        // A view's layer is anchored at its corner, so scale around the middle by hand.
+        let scale: CGFloat = 1.1
+        let dx = layer.bounds.width * (0.5 - layer.anchorPoint.x), dy = layer.bounds.height * (0.5 - layer.anchorPoint.y)
+        var transform = CATransform3DMakeTranslation(dx, dy, 0)
+        transform = CATransform3DScale(transform, scale, scale, 1)
+        layer.transform = CATransform3DTranslate(transform, -dx, -dy, 0)
+        layer.shadowColor = NSColor.black.cgColor
+        layer.shadowOffset = CGSize(width: 0, height: icon.isFlipped ? 4 : -4)
+        layer.shadowRadius = 10
+        layer.shadowOpacity = 0.35
     }
 
     fileprivate static func iconView(_ icon: NSImage?, size: CGFloat) -> NSImageView {
@@ -186,7 +268,7 @@ private final class StripCell: SwitcherCell {
             // Left/right alignment needs the label to span the tile, or it would hug the center.
             if style.titleAlignment != .center { label.widthAnchor.constraint(equalToConstant: maxText).isActive = true }
         }
-        finishSetup(icon: iconView, iconSize: metrics.icon, name: name, title: title)
+        finishSetup(item: item, icon: iconView, iconSize: metrics.icon, name: name, title: title)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -217,7 +299,7 @@ private final class ListCell: SwitcherCell {
             text.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -14),
             text.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
-        finishSetup(icon: iconView, iconSize: metrics.listIcon, name: name, title: title)
+        finishSetup(item: item, icon: iconView, iconSize: metrics.listIcon, name: name, title: title)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }

@@ -57,6 +57,12 @@ public struct PanelMetrics: Equatable {
     public var cellWidth: CGFloat { isList ? listRowWidth : stripCellWidth }
     public var cellHeight: CGFloat { isList ? listRowHeight : stripCellHeight }
 
+    /// Whether a selection highlight should slide between two cells: only to a neighbor. Wrapping around
+    /// or changing rows would drag it across the other icons.
+    public func slides(from: Int, to: Int, perRow: Int) -> Bool {
+        abs(to - from) == 1 && (isList || from / perRow == to / perRow)
+    }
+
     /// How many cells go on one row. The list is always one per row.
     public func itemsPerRow(availableWidth: CGFloat, maxPerRow: Int) -> Int {
         guard !isList else { return 1 }

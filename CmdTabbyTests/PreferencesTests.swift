@@ -107,6 +107,14 @@ struct PreferencesTests {
         #expect(Preferences(defaults: defaults).appRules == ["com.b": .always])
     }
 
+    @Test func hiddenVisibilityShowsNeitherAndPersists() {
+        let defaults = makeDefaults()
+        Preferences(defaults: defaults).appVisibility = .hidden
+        let visibility = Preferences(defaults: defaults).appVisibility
+        #expect(visibility == .hidden)
+        #expect(!visibility.showsDock && !visibility.showsMenuBar)
+    }
+
     @Test func appVisibilityCallsBack() {
         let prefs = Preferences(defaults: makeDefaults())
         var calls = 0

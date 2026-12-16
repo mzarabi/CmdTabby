@@ -34,7 +34,12 @@ struct GeneralSettingsView: View {
                     SettingsSwitch(isOn: $launchAtLogin)
                         .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
                 }
-                SettingsRow(title: "Show CmdTabby in") {
+                SettingsRow(
+                    title: "Show CmdTabby in",
+                    subtitle: preferences.appVisibility == .hidden
+                        ? "To get back to Settings, open CmdTabby again from Finder or Spotlight."
+                        : nil
+                ) {
                     Picker("", selection: $preferences.appVisibility) {
                         ForEach(AppVisibility.allCases) { Text($0.title).tag($0) }
                     }

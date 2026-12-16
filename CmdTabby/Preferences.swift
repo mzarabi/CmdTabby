@@ -33,18 +33,19 @@ enum PanelScreen: String, PreferenceOption {
 extension SortOrder: PreferenceOption {}
 
 enum AppVisibility: String, PreferenceOption {
-    case menuBar, menuBarAndDock, dock
+    case menuBar, menuBarAndDock, dock, hidden
 
     var title: String {
         switch self {
         case .menuBar: "Menu bar only"
         case .menuBarAndDock: "Menu bar and Dock"
         case .dock: "Dock only"
+        case .hidden: "Neither"
         }
     }
 
-    var showsMenuBar: Bool { self != .dock }
-    var showsDock: Bool { self != .menuBar }
+    var showsMenuBar: Bool { self == .menuBar || self == .menuBarAndDock }
+    var showsDock: Bool { self == .menuBarAndDock || self == .dock }
 }
 
 @MainActor @Observable
@@ -108,7 +109,7 @@ final class Preferences {
     }
     var panelTheme: PanelTheme { didSet { defaults.set(panelTheme.rawValue, forKey: Keys.panelTheme) } }
     var colorScheme: ColorSchemeOverride { didSet { defaults.set(colorScheme.rawValue, forKey: Keys.colorScheme) } }
-    var selectionColor: SelectionColor { didSet { defaults.set(selectionColor.rawValue, forKey: Keys.selectionColor) } }
+    var selectionStyle: SelectionStyle { didSet { defaults.set(selectionStyle.rawValue, forKey: Keys.selectionStyle) } }
     var cornerRadius: Double {
         didSet {
             let clamped = Self.cornerRadiusRange.clamp(cornerRadius)
@@ -161,7 +162,7 @@ final class Preferences {
         panelOpacity = Self.opacityRange.clamp(defaults.object(forKey: Keys.panelOpacity) as? Double ?? 1)
         panelTheme = Self.option(defaults, Keys.panelTheme, default: .glass)
         colorScheme = Self.option(defaults, Keys.colorScheme, default: .system)
-        selectionColor = Self.option(defaults, Keys.selectionColor, default: .glass)
+        selectionStyle = Self.option(defaults, Keys.selectionStyle, default: .glass)
         cornerRadius = Self.cornerRadiusRange.clamp(defaults.object(forKey: Keys.cornerRadius) as? Double ?? 40)
         layoutStyle = Self.option(defaults, Keys.layoutStyle, default: .strip)
         itemSpacing = Self.itemSpacingRange.clamp(defaults.object(forKey: Keys.itemSpacing) as? Double ?? 0)
@@ -188,7 +189,7 @@ final class Preferences {
     func resetAppearance() {
         panelTheme = .glass
         colorScheme = .system
-        selectionColor = .glass
+        selectionStyle = .glass
         cornerRadius = 40
         panelOpacity = 1
         layoutStyle = .strip
@@ -237,7 +238,7 @@ final class Preferences {
         static let panelScreen = "panelScreen"
         static let panelTheme = "panelTheme"
         static let colorScheme = "colorScheme"
-        static let selectionColor = "selectionColor"
+        static let selectionStyle = "selectionStyle"
         static let cornerRadius = "cornerRadius"
         static let layoutStyle = "layoutStyle"
         static let itemSpacing = "itemSpacing"
