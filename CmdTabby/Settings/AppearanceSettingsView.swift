@@ -48,6 +48,10 @@ struct AppearanceSettingsView: View {
             SettingsRow(title: "Selection style", subtitle: "Highlights the window you're about to switch to.") {
                 segmented($preferences.selectionStyle)
             }
+            SettingsRow(title: "Liquid animation", subtitle: "The glass flows to the next app like water. Off, it slides.") {
+                SettingsSwitch(isOn: $preferences.liquidSelection)
+            }
+            .settingsEnabled(preferences.selectionStyle == .glass)
             SettingsRow(title: "Corner radius") {
                 SettingsSlider(value: $preferences.cornerRadius, range: Preferences.cornerRadiusRange, step: 1) {
                     Text("\(Int(preferences.cornerRadius)) pt")

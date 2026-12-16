@@ -22,7 +22,7 @@ enum ColorSchemeOverride: String, PreferenceOption {
 }
 
 enum SelectionStyle: String, PreferenceOption {
-    /// A frosted plate that slides between icons.
+    /// A frosted plate that flows or slides from one icon to the next.
     case glass
     /// A soft halo in the app icon's own color.
     case glow

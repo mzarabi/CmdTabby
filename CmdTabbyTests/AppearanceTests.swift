@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 @testable import CmdTabby
@@ -69,6 +70,68 @@ struct PanelMetricsTests {
     }
 }
 
+struct LiquidDropTests {
+    private let origin = CGRect(x: 600, y: 600, width: 104, height: 104)
+
+    /// One step right, left, up and down.
+    private var moves: [LiquidDrop] {
+        [(132.0, 0.0), (-132, 0), (0, 132), (0, -132)].map {
+            LiquidDrop(from: origin, to: origin.offsetBy(dx: $0.0, dy: $0.1), radius: 26)
+        }
+    }
+
+    private func matches(_ a: CGRect, _ b: CGRect) -> Bool {
+        abs(a.minX - b.minX) < 0.5 && abs(a.maxX - b.maxX) < 0.5 && abs(a.minY - b.minY) < 0.5 && abs(a.maxY - b.maxY) < 0.5
+    }
+
+    private func elements(of path: CGPath) -> [Int32] {
+        var types: [Int32] = []
+        path.applyWithBlock { types.append($0.pointee.type.rawValue) }
+        return types
+    }
+
+    @Test func startsAroundTheOldIconAndEndsAroundTheNewOne() {
+        for move in moves {
+            #expect(matches(move.path(at: 0).boundingBoxOfPath, move.from))
+            #expect(matches(move.path(at: 1).boundingBoxOfPath, move.to))
+        }
+    }
+
+    /// Core Animation can only interpolate between paths built from the same elements.
+    @Test func everyFrameHasTheSameElements() {
+        let expected = elements(of: moves[0].path(at: 0))
+        for move in moves {
+            for step in 0...100 {
+                #expect(elements(of: move.path(at: Double(step) / 100)) == expected)
+            }
+        }
+    }
+
+    @Test func reachesTowardTheNewIconFirst() {
+        for move in moves {
+            let early = move.path(at: 0.25)
+            let dx = (move.to.midX - origin.midX) / 132, dy = (move.to.midY - origin.midY) / 132
+            #expect(early.contains(CGPoint(x: origin.midX + dx * 75, y: origin.midY + dy * 75)))
+            #expect(!early.contains(CGPoint(x: origin.midX + dx * 75 - dy * 40, y: origin.midY + dy * 75 + dx * 40)))
+        }
+    }
+
+    @Test func letsGoOfTheOldIcon() {
+        for move in moves {
+            #expect(!move.path(at: 0.85).contains(CGPoint(x: origin.midX, y: origin.midY)))
+        }
+    }
+
+    @Test func holdingTabStartsFromTheIconItWasHeadedFor() {
+        var move = moves[0]
+        for _ in 0..<12 {
+            let target = move.to
+            move = move.continuing(to: target.offsetBy(dx: 132, dy: 0), radius: 26)
+            #expect(move.from == target)
+        }
+    }
+}
+
 @MainActor
 struct AppearancePreferencesTests {
     private func makeDefaults() -> UserDefaults {
@@ -106,6 +169,16 @@ struct AppearancePreferencesTests {
         #expect(r.cornerRadius == 12 && r.itemSpacing == 8 && r.maxPerRow == 6)
         #expect(r.layoutStyle == .list && r.panelPosition == .bottom)
         #expect(r.textSize == .large && r.fontDesign == .rounded && !r.showAppNames)
+    }
+
+    @Test func liquidSelectionIsOnByDefaultPersistsAndResets() {
+        let defaults = makeDefaults()
+        let p = Preferences(defaults: defaults)
+        #expect(p.liquidSelection)
+        p.liquidSelection = false
+        #expect(!Preferences(defaults: defaults).liquidSelection)
+        p.resetAppearance()
+        #expect(p.liquidSelection)
     }
 
     @Test func oldSelectionColorFallsBackToGlass() {
