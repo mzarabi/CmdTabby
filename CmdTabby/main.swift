@@ -68,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func makeStatusItem() -> NSStatusItem {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         let icon = NSImage(named: "MenuBarIcon")
-        icon?.size = NSSize(width: 18, height: 18)
+        icon?.size = NSSize(width: 16, height: 16)
         icon?.isTemplate = true
         icon?.accessibilityDescription = "CmdTabby"
         item.button?.image = icon
