@@ -63,8 +63,6 @@ final class Preferences {
     @ObservationIgnored var onAppVisibilityChange: () -> Void = {}
     /// Called after either shortcut changes or recording starts/stops, so the event tap can pick up the new bindings.
     @ObservationIgnored var onShortcutsChange: () -> Void = {}
-    /// Asked for by the Appearance page's Preview button.
-    @ObservationIgnored var onPreview: () -> Void = {}
 
     var switchShortcut: Shortcut {
         didSet {

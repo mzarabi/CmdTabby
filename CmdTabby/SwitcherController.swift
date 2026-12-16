@@ -11,7 +11,6 @@ final class SwitcherController {
     private var selection = Selection()
     private var isOpen = false
     private var showTask: Task<Void, Never>?
-    private var previewTask: Task<Void, Never>?
 
     init(preferences: Preferences) {
         self.preferences = preferences
@@ -41,26 +40,7 @@ final class SwitcherController {
         }
     }
 
-    /// Shows the panel for a few seconds with the current windows, so appearance changes can be seen
-    /// without pressing the shortcut. Never takes focus.
-    func preview() {
-        guard !isOpen else { return }
-        let found = catalog.snapshot(filter: preferences.windowFilter, pinned: preferences.pinnedApps,
-                                     order: preferences.sortOrder)
-        guard !found.windows.isEmpty else { return }
-        windows = found.windows
-        selection.start(count: found.windows.count, reverse: false, from: found.focusedIndex)
-        presentPanel()
-        previewTask?.cancel()
-        previewTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled, let self, !self.isOpen else { return }
-            self.panel.orderOut(nil)
-        }
-    }
-
     private func begin(reverse: Bool, currentAppOnly: Bool) {
-        previewTask?.cancel()
         let onlyPID = currentAppOnly ? NSWorkspace.shared.frontmostApplication?.processIdentifier : nil
         let found = catalog.snapshot(onlyPID: onlyPID, filter: preferences.windowFilter,
                                      pinned: preferences.pinnedApps, order: preferences.sortOrder)
