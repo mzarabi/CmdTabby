@@ -32,6 +32,22 @@ enum SelectionStyle: String, PreferenceOption {
     var title: String { rawValue.capitalized }
 }
 
+/// How fast the glass selection pours from one icon to the next.
+enum LiquidSpeed: String, PreferenceOption {
+    case slow, normal, fast
+
+    var title: String { rawValue.capitalized }
+
+    /// Seconds from leaving the old icon until the water has settled around the new one.
+    var duration: Double {
+        switch self {
+        case .slow: 1.2
+        case .normal: 0.8
+        case .fast: 0.55
+        }
+    }
+}
+
 enum LayoutStyle: String, PreferenceOption {
     case strip, list
 

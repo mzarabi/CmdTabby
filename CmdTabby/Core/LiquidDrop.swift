@@ -11,8 +11,7 @@ public struct LiquidDrop: Equatable {
     public var from: CGRect
     public var to: CGRect
     public var radius: CGFloat
-    public static let duration: Double = 0.8
-    /// The share of `duration` the water takes to get across. The rest is left for it to settle.
+    /// The share of the animation the water takes to get across. The rest is left for it to settle.
     static let travel: CGFloat = 0.75
 
     public init(from: CGRect, to: CGRect, radius: CGFloat) {

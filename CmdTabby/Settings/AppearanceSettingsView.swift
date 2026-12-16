@@ -52,6 +52,10 @@ struct AppearanceSettingsView: View {
                 SettingsSwitch(isOn: $preferences.liquidSelection)
             }
             .settingsEnabled(preferences.selectionStyle == .glass)
+            SettingsRow(title: "Liquid speed", subtitle: "How fast the water pours.") {
+                segmented($preferences.liquidSpeed)
+            }
+            .settingsEnabled(preferences.selectionStyle == .glass && preferences.liquidSelection)
             SettingsRow(title: "Corner radius") {
                 SettingsSlider(value: $preferences.cornerRadius, range: Preferences.cornerRadiusRange, step: 1) {
                     Text("\(Int(preferences.cornerRadius)) pt")
