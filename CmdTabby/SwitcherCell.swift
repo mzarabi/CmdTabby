@@ -25,7 +25,9 @@ class SwitcherCell: NSView {
     private(set) var selectionRadius: CGFloat = 0
     private var icon: NSImageView?
     private var colorKey = ""
-    private var glow: CAGradientLayer?
+    private var glow: CALayer?
+    /// What the current glow image was rendered for, so it's only redrawn when one of these changes.
+    private var glowRender: (size: CGSize, color: NSColor)?
     private var nameField: NSTextField?
     private var titleField: NSTextField?
 
@@ -138,8 +140,9 @@ class SwitcherCell: NSView {
         return dark ? .white : .darkGray
     }
 
+    /// A backlight: the icon's own silhouette, blurred and tinted, so the glow has the icon's shape.
     private func updateGlow() {
-        guard let anchor = selectionAnchor, let layer = anchor.layer else { return }
+        guard let anchor = selectionAnchor, let layer = anchor.layer, let icon else { return }
         layer.masksToBounds = false
         guard isSelected else {
             glow?.opacity = 0
@@ -147,26 +150,50 @@ class SwitcherCell: NSView {
         }
         let halo = glow ?? makeGlow(in: layer)
         let color = glowColor()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        // Reaches past the icon on every side, but stays inside the panel's padding.
-        let outset = anchor.bounds.width * 0.22
-        halo.frame = anchor.bounds.insetBy(dx: -outset, dy: -outset)
-        halo.colors = [0.85, 0.6, 0.2, 0].map { color.withAlphaComponent($0).cgColor }
-        CATransaction.commit()
+        let iconFrame = anchor.bounds.insetBy(dx: ringOutset, dy: ringOutset)
+        // Room for the blur on every side, small enough to stay inside the panel's padding.
+        let pad = iconFrame.width * 0.22
+        if iconFrame.width > 0, glowRender?.size != iconFrame.size || glowRender?.color != color,
+           let image = Self.haloImage(of: icon.image, size: iconFrame.size, pad: pad, color: color) {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            halo.frame = iconFrame.insetBy(dx: -pad, dy: -pad)
+            halo.contents = image
+            CATransaction.commit()
+            glowRender = (iconFrame.size, color)
+        }
         halo.opacity = 1
     }
 
-    private func makeGlow(in layer: CALayer) -> CAGradientLayer {
-        let halo = CAGradientLayer()
-        halo.type = .radial
-        halo.startPoint = CGPoint(x: 0.5, y: 0.5)
-        halo.endPoint = CGPoint(x: 1, y: 1)
-        halo.locations = [0, 0.58, 0.8, 1]
+    private func makeGlow(in layer: CALayer) -> CALayer {
+        let halo = CALayer()
         halo.opacity = 0
         layer.addSublayer(halo)
         glow = halo
         return halo
+    }
+
+    /// Only the shadow of `image`: the image itself is drawn off the canvas and its shadow is offset back on.
+    private static func haloImage(of image: NSImage?, size: CGSize, pad: CGFloat, color: NSColor) -> CGImage? {
+        let scale: CGFloat = 2
+        let canvas = CGSize(width: size.width + 2 * pad, height: size.height + 2 * pad)
+        var rect = CGRect(origin: .zero, size: CGSize(width: size.width * scale, height: size.height * scale))
+        guard let source = image?.cgImage(forProposedRect: &rect, context: nil, hints: nil),
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: Int(canvas.width * scale), height: Int(canvas.height * scale),
+                                      bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        let neutral = (color.usingColorSpace(.sRGB)?.saturationComponent ?? 0) < 0.05
+        let away = canvas.width * scale
+        // Shadow offset and blur are in pixels; they don't follow the context's scale.
+        context.setShadow(offset: CGSize(width: -away, height: 0), blur: pad * scale,
+                          color: color.withAlphaComponent(neutral ? 0.65 : 1).cgColor)
+        context.scaleBy(x: scale, y: scale)
+        let target = CGRect(x: pad + away / scale, y: pad, width: size.width, height: size.height)
+        // A blurred edge is only half strength, so colors get a second pass. White is strong enough with one.
+        for _ in 0..<(neutral ? 1 : 2) { context.draw(source, in: target) }
+        return context.makeImage()
     }
 
     private func updateLift() {
