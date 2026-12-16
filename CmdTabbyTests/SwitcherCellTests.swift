@@ -3,6 +3,32 @@ import Testing
 @testable import CmdTabby
 
 @MainActor
+struct SwitcherPanelTests {
+    @Test(arguments: [ColorSchemeOverride.light, .dark])
+    func solidBackgroundFollowsTheAppearanceOverride(scheme: ColorSchemeOverride) throws {
+        let name = "CmdTabbyTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let preferences = Preferences(defaults: defaults)
+        preferences.panelTheme = .solid
+        preferences.colorScheme = scheme
+
+        // Build the panel while the opposite appearance is current, so the result can't depend on the Mac's setting.
+        let opposite = try #require(NSAppearance(named: scheme == .light ? .darkAqua : .aqua))
+        let panel = SwitcherPanel(preferences: preferences)
+        opposite.performAsCurrentDrawingAppearance {
+            MainActor.assumeIsolated { panel.show(windows: [], icons: [:], selected: 0) }
+        }
+        defer { panel.orderOut(nil) }
+        let view = try #require(panel.contentView)
+        view.displayIfNeeded()
+
+        let background = try #require(view.layer?.backgroundColor.flatMap(NSColor.init(cgColor:))?.usingColorSpace(.sRGB))
+        #expect((background.brightnessComponent > 0.5) == (scheme == .light))
+    }
+}
+
+@MainActor
 final class SwitcherCellTests {
     private var windows: [NSWindow] = []
     private let style = CellStyle(font: .system, textScale: 1, selection: .glass, radius: 26, showNames: true, showTitles: true,

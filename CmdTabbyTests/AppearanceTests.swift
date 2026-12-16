@@ -37,6 +37,22 @@ struct PanelMetricsTests {
         #expect(m.itemsPerRow(availableWidth: 3000, maxPerRow: 5) == 1)
     }
 
+    @Test func selectionSlidesOnlyBetweenNeighborsOnARow() {
+        let m = PanelMetrics(isList: false, icon: 96)
+        #expect(m.slides(from: 1, to: 2, perRow: 5))
+        #expect(m.slides(from: 2, to: 1, perRow: 5))
+        #expect(!m.slides(from: 4, to: 0, perRow: 5), "wrapping forward")
+        #expect(!m.slides(from: 0, to: 4, perRow: 5), "wrapping backward")
+        #expect(!m.slides(from: 4, to: 5, perRow: 5), "changing rows")
+    }
+
+    @Test func selectionSlidesOnlyBetweenNeighborsInTheList() {
+        let m = PanelMetrics(isList: true, icon: 96)
+        #expect(m.slides(from: 1, to: 2, perRow: 1))
+        #expect(!m.slides(from: 4, to: 0, perRow: 1))
+        #expect(!m.slides(from: 0, to: 4, perRow: 1))
+    }
+
     @Test func itemsPerRowFitsTheScreen() {
         let m = PanelMetrics(isList: false, icon: 96)
         // (1440 - 120 - 44) / 132 = 9.7 -> 9
@@ -64,7 +80,7 @@ struct AppearancePreferencesTests {
 
     @Test func defaultsKeepTheCurrentLook() {
         let p = Preferences(defaults: makeDefaults())
-        #expect(p.panelTheme == .glass && p.colorScheme == .system && p.selectionColor == .glass)
+        #expect(p.panelTheme == .glass && p.colorScheme == .system && p.selectionStyle == .glass)
         #expect(p.cornerRadius == 40 && p.itemSpacing == 0 && p.maxPerRow == 0)
         #expect(p.layoutStyle == .strip && p.panelPosition == .center)
         #expect(p.textSize == .medium && p.fontDesign == .system && p.showAppNames)
@@ -75,7 +91,7 @@ struct AppearancePreferencesTests {
         let p = Preferences(defaults: defaults)
         p.panelTheme = .solid
         p.colorScheme = .dark
-        p.selectionColor = .purple
+        p.selectionStyle = .lift
         p.cornerRadius = 12
         p.layoutStyle = .list
         p.itemSpacing = 8
@@ -86,10 +102,16 @@ struct AppearancePreferencesTests {
         p.showAppNames = false
 
         let r = Preferences(defaults: defaults)
-        #expect(r.panelTheme == .solid && r.colorScheme == .dark && r.selectionColor == .purple)
+        #expect(r.panelTheme == .solid && r.colorScheme == .dark && r.selectionStyle == .lift)
         #expect(r.cornerRadius == 12 && r.itemSpacing == 8 && r.maxPerRow == 6)
         #expect(r.layoutStyle == .list && r.panelPosition == .bottom)
         #expect(r.textSize == .large && r.fontDesign == .rounded && !r.showAppNames)
+    }
+
+    @Test func oldSelectionColorFallsBackToGlass() {
+        let defaults = makeDefaults()
+        defaults.set("purple", forKey: "selectionColor")
+        #expect(Preferences(defaults: defaults).selectionStyle == .glass)
     }
 
     @Test func clampsSliders() {
@@ -127,5 +149,26 @@ struct AppearancePreferencesTests {
         #expect(p.panelOpacity == 1 && p.showWindowTitles)
         #expect(p.panelScreen == .primary)
         #expect(!p.hideFromScreenSharing)
+    }
+}
+
+struct DominantColorTests {
+    private func pixels(_ runs: [(count: Int, rgba: [UInt8])]) -> [UInt8] {
+        runs.flatMap { run in Array([[UInt8]](repeating: run.rgba, count: run.count).joined()) }
+    }
+
+    @Test func grayHasNoColor() {
+        #expect(DominantColor.of(premultipliedRGBA: pixels([(100, [128, 128, 128, 255]), (50, [250, 250, 250, 255])])) == nil)
+    }
+
+    @Test func transparentHasNoColor() {
+        #expect(DominantColor.of(premultipliedRGBA: pixels([(100, [0, 0, 0, 0])])) == nil)
+    }
+
+    @Test func picksTheLargestVividHue() throws {
+        let color = try #require(DominantColor.of(premultipliedRGBA: pixels([
+            (60, [30, 215, 96, 255]), (15, [220, 30, 30, 255]), (100, [20, 20, 20, 255]),
+        ])))
+        #expect(color.green > 0.8 && color.red < 0.2 && color.blue < 0.5)
     }
 }
