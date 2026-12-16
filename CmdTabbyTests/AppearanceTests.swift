@@ -227,6 +227,16 @@ struct AppearancePreferencesTests {
         #expect(p.liquidSelection)
     }
 
+    @Test func liquidSpeedDefaultsToNormalPersistsAndResets() {
+        let defaults = makeDefaults()
+        let p = Preferences(defaults: defaults)
+        #expect(p.liquidSpeed == .normal)
+        p.liquidSpeed = .fast
+        #expect(Preferences(defaults: defaults).liquidSpeed == .fast)
+        p.resetAppearance()
+        #expect(p.liquidSpeed == .normal)
+    }
+
     @Test func oldSelectionColorFallsBackToGlass() {
         let defaults = makeDefaults()
         defaults.set("purple", forKey: "selectionColor")

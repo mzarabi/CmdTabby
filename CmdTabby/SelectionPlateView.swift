@@ -5,12 +5,16 @@ import AppKit
 final class SelectionPlateView: NSView {
     private let plate = CAShapeLayer()
     private let liquid: Bool
+    private let duration: Double
     /// The last animated move, so a press that interrupts it knows where it was headed.
     private var drop: LiquidDrop?
 
-    /// - Parameter liquid: whether the plate flows between icons as liquid, or just slides.
-    init(liquid: Bool) {
+    /// - Parameters:
+    ///   - liquid: whether the plate flows between icons as liquid, or just slides.
+    ///   - duration: how long the liquid takes, in seconds.
+    init(liquid: Bool, duration: Double) {
         self.liquid = liquid
+        self.duration = duration
         super.init(frame: .zero)
         wantsLayer = true
         layer?.addSublayer(plate)
@@ -80,7 +84,7 @@ final class SelectionPlateView: NSView {
         let steps = 66
         let animation = CAKeyframeAnimation(keyPath: "path")
         animation.values = (0...steps).map { drop.path(at: Double($0) / Double(steps)) }
-        animation.duration = LiquidDrop.duration
+        animation.duration = duration
         return animation
     }
 

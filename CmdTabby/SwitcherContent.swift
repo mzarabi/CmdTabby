@@ -75,7 +75,8 @@ final class SwitcherContent {
     }
 
     private func addPlate(to content: NSStackView) -> SelectionPlateView {
-        let plate = SelectionPlateView(liquid: preferences.liquidSelection)
+        let plate = SelectionPlateView(liquid: preferences.liquidSelection,
+                                       duration: preferences.liquidSpeed.duration)
         plate.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(plate, positioned: .below, relativeTo: nil)
         NSLayoutConstraint.activate([
