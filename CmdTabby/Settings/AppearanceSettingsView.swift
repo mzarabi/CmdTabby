@@ -131,6 +131,7 @@ struct AppearanceSettingsView: View {
         }
         .labelsHidden()
         .pickerStyle(.segmented)
+        .buttonSizing(.flexible)
         .frame(width: 240)
     }
 

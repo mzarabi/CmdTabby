@@ -3,15 +3,6 @@ import SwiftUI
 struct SwitcherSettingsView: View {
     @Bindable var preferences: Preferences
 
-    private static let shortcuts: [(keys: String, action: String)] = [
-        ("← → ↑ ↓", "Move the selection"),
-        ("W", "Close the selected window"),
-        ("M", "Minimize the selected window"),
-        ("H", "Hide the selected window's app"),
-        ("Q", "Quit the selected window's app"),
-        ("Esc", "Cancel"),
-    ]
-
     var body: some View {
         SettingsPage {
             SettingsSection(title: "Shortcuts") {
@@ -27,7 +18,10 @@ struct SwitcherSettingsView: View {
                                      defaultValue: .defaultAppWindows, other: preferences.switchShortcut)
                 }
             }
-            Text("Shortcuts must include ⌘, ⌥ or ⌃. Changing away from ⌘⇥ brings back the system app switcher on ⌘⇥.")
+            Text("""
+                Shortcuts must include ⌘, ⌥ or ⌃. Changing away from ⌘⇥ brings back the system app switcher on ⌘⇥.
+                While open: W close · M minimize · H hide · Q quit · arrows move · Esc cancel
+                """)
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4)
@@ -59,16 +53,6 @@ struct SwitcherSettingsView: View {
                 }
                 SettingsRow(title: "Include windows of hidden apps") {
                     SettingsSwitch(isOn: $preferences.includeHiddenApps)
-                }
-            }
-
-            SettingsSection(title: "While the switcher is open") {
-                ForEach(Self.shortcuts, id: \.keys) { shortcut in
-                    SettingsRow(title: shortcut.action) {
-                        Text(shortcut.keys)
-                            .font(.system(.body, design: .rounded, weight: .medium))
-                            .foregroundStyle(.secondary)
-                    }
                 }
             }
         }
