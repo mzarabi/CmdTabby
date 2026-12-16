@@ -9,7 +9,7 @@ struct AppearancePreview: View {
     var body: some View {
         // Read here, so Observation re-renders the preview when any of them changes.
         let settings = Settings(
-            theme: preferences.panelTheme, colorScheme: preferences.colorScheme, selection: preferences.selectionStyle,
+            theme: preferences.panelTheme, colorScheme: preferences.colorScheme,
             liquid: preferences.liquidSelection, speed: preferences.liquidSpeed,
             cornerRadius: preferences.cornerRadius, opacity: preferences.panelOpacity,
             layout: preferences.layoutStyle, iconSize: preferences.iconSize, spacing: preferences.itemSpacing,
@@ -29,7 +29,6 @@ struct AppearancePreview: View {
     struct Settings: Equatable {
         let theme: PanelTheme
         let colorScheme: ColorSchemeOverride
-        let selection: SelectionStyle
         let liquid: Bool
         let speed: LiquidSpeed
         let cornerRadius, opacity: Double
@@ -65,11 +64,18 @@ struct AppearancePreview: View {
 
 /// Wallpaper, the switcher scaled to fit on top of it, and the timer that moves the selection along.
 final class AppearancePreviewStage: NSView {
-    private static let samples: [(path: String, name: String, title: String)] = [
-        ("/Applications/Safari.app", "Safari", "Start Page"),
-        ("/System/Applications/Messages.app", "Messages", "Messages"),
-        ("/System/Applications/Music.app", "Music", "Library"),
-        ("/System/Applications/Notes.app", "Notes", "Shopping list"),
+    private struct Sample {
+        let path, name, title: String
+        var minimized = false
+        var hidden = false
+    }
+
+    /// One minimized and one hidden, so the preview shows what the status icons are.
+    private static let samples = [
+        Sample(path: "/Applications/Safari.app", name: "Safari", title: "Start Page"),
+        Sample(path: "/System/Applications/Messages.app", name: "Messages", title: "Messages"),
+        Sample(path: "/System/Applications/Music.app", name: "Music", title: "Library", minimized: true),
+        Sample(path: "/System/Applications/Notes.app", name: "Notes", title: "Shopping list", hidden: true),
     ]
 
     private let preferences: Preferences
@@ -88,7 +94,7 @@ final class AppearancePreviewStage: NSView {
         self.preferences = preferences
         windows = Self.samples.enumerated().map { index, app in
             WindowItem(id: UInt32(index + 1), pid: 0, appName: app.name, title: app.title,
-                       isMinimized: false, bundleID: app.path)
+                       isMinimized: app.minimized, isAppHidden: app.hidden, bundleID: app.path)
         }
         icons = Dictionary(uniqueKeysWithValues: Self.samples.enumerated().map {
             (UInt32($0.offset + 1), NSWorkspace.shared.icon(forFile: $0.element.path))

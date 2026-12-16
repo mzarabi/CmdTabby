@@ -35,7 +35,7 @@ A fast tap switches straight away and the panel never appears. Hold the modifier
 While the switcher is open, **W** closes the selected window, **M** minimizes it, **H** hides its app and **Q** quits it. Arrow keys move the selection and **Esc** cancels.
 
 **Liquid Glass, and your look.**
-The default theme is clear Liquid Glass with a soft frosted plate behind the selected icon. Prefer something calmer? Pick Frosted or Solid, force light or dark, switch the selection to a glow in the app icon’s color or a tvOS-style lift, and tune corner radius and opacity.
+The default theme is clear Liquid Glass with a soft frosted plate behind the selected icon. Prefer something calmer? Pick Frosted or Solid, force light or dark, and tune corner radius and opacity.
 
 **Layout and labels.**
 A strip of big icons or a list with one window per row. Choose the icon size, spacing, where the panel sits and which screen it opens on. Labels are tunable too: text size, font, title alignment and position, where long titles get their ellipsis, bold selected titles and status icons for hidden or minimized windows. A live preview in Settings shows changes as you make them.

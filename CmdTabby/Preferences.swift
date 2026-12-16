@@ -107,7 +107,6 @@ final class Preferences {
     }
     var panelTheme: PanelTheme { didSet { defaults.set(panelTheme.rawValue, forKey: Keys.panelTheme) } }
     var colorScheme: ColorSchemeOverride { didSet { defaults.set(colorScheme.rawValue, forKey: Keys.colorScheme) } }
-    var selectionStyle: SelectionStyle { didSet { defaults.set(selectionStyle.rawValue, forKey: Keys.selectionStyle) } }
     /// Whether the glass selection moves as liquid. Off, it slides.
     var liquidSelection: Bool { didSet { defaults.set(liquidSelection, forKey: Keys.liquidSelection) } }
     var liquidSpeed: LiquidSpeed { didSet { defaults.set(liquidSpeed.rawValue, forKey: Keys.liquidSpeed) } }
@@ -163,7 +162,6 @@ final class Preferences {
         panelOpacity = Self.opacityRange.clamp(defaults.object(forKey: Keys.panelOpacity) as? Double ?? 1)
         panelTheme = Self.option(defaults, Keys.panelTheme, default: .glass)
         colorScheme = Self.option(defaults, Keys.colorScheme, default: .system)
-        selectionStyle = Self.option(defaults, Keys.selectionStyle, default: .glass)
         liquidSelection = defaults.object(forKey: Keys.liquidSelection) as? Bool ?? true
         liquidSpeed = Self.option(defaults, Keys.liquidSpeed, default: .normal)
         cornerRadius = Self.cornerRadiusRange.clamp(defaults.object(forKey: Keys.cornerRadius) as? Double ?? 40)
@@ -192,7 +190,6 @@ final class Preferences {
     func resetAppearance() {
         panelTheme = .glass
         colorScheme = .system
-        selectionStyle = .glass
         liquidSelection = true
         liquidSpeed = .normal
         cornerRadius = 40
@@ -243,7 +240,6 @@ final class Preferences {
         static let panelScreen = "panelScreen"
         static let panelTheme = "panelTheme"
         static let colorScheme = "colorScheme"
-        static let selectionStyle = "selectionStyle"
         static let liquidSelection = "liquidSelection"
         static let liquidSpeed = "liquidSpeed"
         static let cornerRadius = "cornerRadius"
