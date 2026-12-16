@@ -7,7 +7,6 @@ final class SwitcherContent {
     private let preferences: Preferences
     private let blending: NSVisualEffectView.BlendingMode
     private var cells: [SwitcherCell] = []
-    /// Only there with the glass selection style; the other styles are drawn by the cells.
     private var plate: SelectionPlateView?
     private var metrics = PanelMetrics(isList: false, icon: 0)
     private var perRow = 1
@@ -25,7 +24,6 @@ final class SwitcherContent {
         self.blending = blending
         metrics = currentMetrics()
         let style = CellStyle(font: preferences.fontDesign, textScale: preferences.textSize.scale,
-                              selection: preferences.selectionStyle,
                               radius: CGFloat(preferences.cornerRadius) * 0.65,
                               showNames: metrics.showNames, showTitles: metrics.showTitles,
                               titleAlignment: preferences.titleAlignment, labelPosition: preferences.labelPosition,
@@ -33,7 +31,7 @@ final class SwitcherContent {
                               showStatusIcons: preferences.showStatusIcons)
         cells = windows.map { SwitcherCell.make(item: $0, icon: icons[$0.id], metrics: metrics, style: style) }
         let content = makeContent(metrics: metrics, availableWidth: availableWidth)
-        plate = preferences.selectionStyle == .glass ? addPlate(to: content) : nil
+        plate = addPlate(to: content)
         view = makeBackground(around: content)
         size = content.fittingSize
     }

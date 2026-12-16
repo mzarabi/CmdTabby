@@ -64,7 +64,7 @@ struct SwitcherPanelTests {
 @MainActor
 final class SwitcherCellTests {
     private var windows: [NSWindow] = []
-    private let style = CellStyle(font: .system, textScale: 1, selection: .glass, radius: 26, showNames: true, showTitles: true,
+    private let style = CellStyle(font: .system, textScale: 1, radius: 26, showNames: true, showTitles: true,
                               titleAlignment: .center, labelPosition: .bottom, ellipsis: .end,
                               boldSelectedTitle: true, showStatusIcons: true)
 

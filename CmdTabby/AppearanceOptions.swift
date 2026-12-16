@@ -21,17 +21,6 @@ enum ColorSchemeOverride: String, PreferenceOption {
     }
 }
 
-enum SelectionStyle: String, PreferenceOption {
-    /// A frosted plate that flows or slides from one icon to the next.
-    case glass
-    /// A soft halo in the app icon's own color.
-    case glow
-    /// The icon grows a little and casts a shadow.
-    case lift
-
-    var title: String { rawValue.capitalized }
-}
-
 /// How fast the glass selection pours from one icon to the next.
 enum LiquidSpeed: String, PreferenceOption {
     case slow, normal, fast

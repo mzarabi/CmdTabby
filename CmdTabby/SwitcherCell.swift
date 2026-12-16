@@ -4,7 +4,6 @@ import AppKit
 struct CellStyle {
     let font: FontDesign
     let textScale: CGFloat
-    let selection: SelectionStyle
     let radius: CGFloat
     let showNames: Bool
     let showTitles: Bool
@@ -16,18 +15,14 @@ struct CellStyle {
 }
 
 /// One window in the switcher: an icon with labels, as a tile (strip) or a row (list).
-/// Selection is shown on the icon (see `SelectionStyle`) and by a brighter app name, not by highlighting the whole cell.
+/// Selection is shown by the plate behind the icon (see `SelectionPlateView`) and by a brighter app name, not by highlighting the whole cell.
 class SwitcherCell: NSView {
     private(set) var isSelected = false
     private let style: CellStyle
-    /// The area around the icon that selection is drawn in: the glass plate goes here, and so does the glow.
+    /// The area around the icon that selection is drawn in: the glass plate goes here.
     private(set) var selectionAnchor: NSView?
     private(set) var selectionRadius: CGFloat = 0
     private var icon: NSImageView?
-    private var colorKey = ""
-    private var glow: CALayer?
-    /// What the current glow image was rendered for, so it's only redrawn when one of these changes.
-    private var glowRender: (size: CGSize, color: NSColor)?
     private var nameField: NSTextField?
     private var titleField: NSTextField?
 
@@ -49,8 +44,6 @@ class SwitcherCell: NSView {
     fileprivate func finishSetup(item: WindowItem, icon: NSImageView, iconSize: CGFloat,
                                  name: NSTextField?, title: NSTextField?) {
         self.icon = icon
-        colorKey = item.bundleID ?? item.appName
-        icon.wantsLayer = true
         let ring = NSView()
         ring.wantsLayer = true
         selectionRadius = min(style.radius, (iconSize + 2 * ringOutset) / 2)
@@ -86,19 +79,12 @@ class SwitcherCell: NSView {
         }
     }
 
-    override func layout() {
-        super.layout()
-        // Both depend on the laid-out size.
-        updateSelectionEffect()
-    }
-
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         updateAppearance()
     }
 
     private func updateAppearance() {
-        updateSelectionEffect()
         nameField?.textColor = isSelected ? .labelColor : .secondaryLabelColor
         // The title is an attributed string, so color and font go on the text itself; the field's own
         // `textColor` would be ignored and the text would fall back to full white.
@@ -117,109 +103,6 @@ class SwitcherCell: NSView {
             ], range: NSRange(location: 0, length: text.length))
             title.attributedStringValue = text
         }
-    }
-
-    /// Glass is drawn by the panel's `SelectionPlateView`; the other two are drawn here.
-    private func updateSelectionEffect() {
-        switch style.selection {
-        case .glass: break
-        case .glow: updateGlow()
-        case .lift: updateLift()
-        }
-    }
-
-    /// Icon colors by app, sampled the first time an app is selected. `nil` inside means "no usable color".
-    private static var iconColors: [String: DominantColor.RGB?] = [:]
-
-    private func glowColor() -> NSColor {
-        let sampled: DominantColor.RGB?
-        if let cached = Self.iconColors[colorKey] {
-            sampled = cached
-        } else {
-            let image = icon?.image?.cgImage(forProposedRect: nil, context: nil, hints: nil)
-            sampled = image.flatMap(DominantColor.of)
-            // An icon that didn't load gets another try next time.
-            if image != nil { Self.iconColors.updateValue(sampled, forKey: colorKey) }
-        }
-        if let c = sampled { return NSColor(srgbRed: c.red, green: c.green, blue: c.blue, alpha: 1) }
-        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        return dark ? .white : .darkGray
-    }
-
-    /// A backlight: the icon's own silhouette, blurred and tinted, so the glow has the icon's shape.
-    private func updateGlow() {
-        guard let anchor = selectionAnchor, let layer = anchor.layer, let icon else { return }
-        layer.masksToBounds = false
-        guard isSelected else {
-            glow?.opacity = 0
-            return
-        }
-        let halo = glow ?? makeGlow(in: layer)
-        let color = glowColor()
-        let iconFrame = anchor.bounds.insetBy(dx: ringOutset, dy: ringOutset)
-        // Room for the blur on every side, small enough to stay inside the panel's padding.
-        let pad = iconFrame.width * 0.22
-        if iconFrame.width > 0, glowRender?.size != iconFrame.size || glowRender?.color != color,
-           let image = Self.haloImage(of: icon.image, size: iconFrame.size, pad: pad, color: color) {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            halo.frame = iconFrame.insetBy(dx: -pad, dy: -pad)
-            halo.contents = image
-            CATransaction.commit()
-            glowRender = (iconFrame.size, color)
-        }
-        halo.opacity = 1
-    }
-
-    private func makeGlow(in layer: CALayer) -> CALayer {
-        let halo = CALayer()
-        halo.opacity = 0
-        layer.addSublayer(halo)
-        glow = halo
-        return halo
-    }
-
-    /// Only the shadow of `image`: the image itself is drawn off the canvas and its shadow is offset back on.
-    private static func haloImage(of image: NSImage?, size: CGSize, pad: CGFloat, color: NSColor) -> CGImage? {
-        let scale: CGFloat = 2
-        let canvas = CGSize(width: size.width + 2 * pad, height: size.height + 2 * pad)
-        var rect = CGRect(origin: .zero, size: CGSize(width: size.width * scale, height: size.height * scale))
-        guard let source = image?.cgImage(forProposedRect: &rect, context: nil, hints: nil),
-              let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(data: nil, width: Int(canvas.width * scale), height: Int(canvas.height * scale),
-                                      bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        else { return nil }
-        let neutral = (color.usingColorSpace(.sRGB)?.saturationComponent ?? 0) < 0.05
-        let away = canvas.width * scale
-        // Shadow offset and blur are in pixels; they don't follow the context's scale.
-        context.setShadow(offset: CGSize(width: -away, height: 0), blur: pad * scale,
-                          color: color.withAlphaComponent(neutral ? 0.65 : 1).cgColor)
-        context.scaleBy(x: scale, y: scale)
-        let target = CGRect(x: pad + away / scale, y: pad, width: size.width, height: size.height)
-        // A blurred edge is only half strength, so colors get a second pass. White is strong enough with one.
-        for _ in 0..<(neutral ? 1 : 2) { context.draw(source, in: target) }
-        return context.makeImage()
-    }
-
-    private func updateLift() {
-        guard let icon, let layer = icon.layer else { return }
-        layer.masksToBounds = false
-        guard isSelected else {
-            layer.transform = CATransform3DIdentity
-            layer.shadowOpacity = 0
-            return
-        }
-        // A view's layer is anchored at its corner, so scale around the middle by hand.
-        let scale: CGFloat = 1.1
-        let dx = layer.bounds.width * (0.5 - layer.anchorPoint.x), dy = layer.bounds.height * (0.5 - layer.anchorPoint.y)
-        var transform = CATransform3DMakeTranslation(dx, dy, 0)
-        transform = CATransform3DScale(transform, scale, scale, 1)
-        layer.transform = CATransform3DTranslate(transform, -dx, -dy, 0)
-        layer.shadowColor = NSColor.black.cgColor
-        layer.shadowOffset = CGSize(width: 0, height: icon.isFlipped ? 4 : -4)
-        layer.shadowRadius = 10
-        layer.shadowOpacity = 0.35
     }
 
     fileprivate static func iconView(_ icon: NSImage?, size: CGFloat) -> NSImageView {
