@@ -109,16 +109,62 @@ struct LiquidDropTests {
 
     @Test func reachesTowardTheNewIconFirst() {
         for move in moves {
-            let early = move.path(at: 0.25)
+            let early = move.path(at: 0.17)
             let dx = (move.to.midX - origin.midX) / 132, dy = (move.to.midY - origin.midY) / 132
-            #expect(early.contains(CGPoint(x: origin.midX + dx * 75, y: origin.midY + dy * 75)))
-            #expect(!early.contains(CGPoint(x: origin.midX + dx * 75 - dy * 40, y: origin.midY + dy * 75 + dx * 40)))
+            #expect(early.contains(CGPoint(x: origin.midX + dx * 68, y: origin.midY + dy * 68)))
+            #expect(!early.contains(CGPoint(x: origin.midX + dx * 68 - dy * 28, y: origin.midY + dy * 68 + dx * 28)))
+        }
+    }
+
+    @Test func fillsFromTheSideTheWaterComesIn() {
+        for move in moves {
+            let pour = move.path(at: 0.39)
+            let dx = (move.to.midX - origin.midX) / 132, dy = (move.to.midY - origin.midY) / 132
+            #expect(pour.contains(CGPoint(x: move.to.midX - dx * 42, y: move.to.midY - dy * 42)), "near side has water")
+            #expect(!pour.contains(CGPoint(x: move.to.midX + dx * 42, y: move.to.midY + dy * 42)), "far side is still empty")
+        }
+    }
+
+    @Test func meetsTheNewIconAsADropNotAWall() {
+        for move in moves {
+            let pour = move.path(at: 0.39)
+            let dx = (move.to.midX - origin.midX) / 132, dy = (move.to.midY - origin.midY) / 132
+            for across in [-42.0, 42.0] {
+                let corner = CGPoint(x: move.to.midX - dx * 42 - dy * across, y: move.to.midY - dy * 42 + dx * across)
+                #expect(!pour.contains(corner), "near corners fill last")
+            }
+        }
+    }
+
+    @Test func funnelsOutThroughTheMiddleOfTheExitSide() {
+        for move in moves {
+            let drain = move.path(at: 0.345)
+            let dx = (move.to.midX - origin.midX) / 132, dy = (move.to.midY - origin.midY) / 132
+            func point(_ along: CGFloat, _ across: CGFloat) -> CGPoint {
+                CGPoint(x: origin.midX + dx * along - dy * across, y: origin.midY + dy * along + dx * across)
+            }
+            #expect(drain.contains(point(46, 0)), "water at the exit")
+            #expect(!drain.contains(point(-42, 42)) && !drain.contains(point(-42, -42)), "back corners are empty")
         }
     }
 
     @Test func letsGoOfTheOldIcon() {
         for move in moves {
             #expect(!move.path(at: 0.85).contains(CGPoint(x: origin.midX, y: origin.midY)))
+        }
+    }
+
+    @Test func overshootsTheNewIconALittleBeforeSettling() {
+        for move in moves {
+            let horizontal = move.to.midX != move.from.midX
+            let forward = (horizontal ? move.to.midX - origin.midX : move.to.midY - origin.midY) > 0
+            let past = (50...99).map { step -> CGFloat in
+                let box = move.path(at: Double(step) / 100).boundingBoxOfPath
+                if horizontal { return forward ? box.maxX - move.to.maxX : move.to.minX - box.minX }
+                return forward ? box.maxY - move.to.maxY : move.to.minY - box.minY
+            }.max() ?? 0
+            #expect(past > 3, "it has some momentum")
+            #expect(past < 18, "but stays clear of the panel's edge")
         }
     }
 
