@@ -35,38 +35,49 @@ struct PanelMetricsTests {
         #expect(m.listIcon == 48)
         #expect(m.cellWidth == m.listRowWidth)
         #expect(m.cellHeight >= m.listIcon + 16)
-        #expect(m.itemsPerRow(availableWidth: 3000, maxPerRow: 5) == 1)
+        #expect(m.itemsPerRow(availableWidth: 3000) == 1)
     }
 
     @Test func selectionSlidesOnlyBetweenNeighborsOnARow() {
         let m = PanelMetrics(isList: false, icon: 96)
-        #expect(m.slides(from: 1, to: 2, perRow: 5))
-        #expect(m.slides(from: 2, to: 1, perRow: 5))
-        #expect(!m.slides(from: 4, to: 0, perRow: 5), "wrapping forward")
-        #expect(!m.slides(from: 0, to: 4, perRow: 5), "wrapping backward")
-        #expect(!m.slides(from: 4, to: 5, perRow: 5), "changing rows")
+        #expect(m.slides(from: 1, to: 2, rowSizes: [5, 5]))
+        #expect(m.slides(from: 2, to: 1, rowSizes: [5, 5]))
+        #expect(!m.slides(from: 4, to: 0, rowSizes: [5, 5]), "wrapping forward")
+        #expect(!m.slides(from: 0, to: 4, rowSizes: [5, 5]), "wrapping backward")
+        #expect(!m.slides(from: 4, to: 5, rowSizes: [5, 5]), "changing rows")
     }
 
     @Test func selectionSlidesOnlyBetweenNeighborsInTheList() {
         let m = PanelMetrics(isList: true, icon: 96)
-        #expect(m.slides(from: 1, to: 2, perRow: 1))
-        #expect(!m.slides(from: 4, to: 0, perRow: 1))
-        #expect(!m.slides(from: 0, to: 4, perRow: 1))
+        #expect(m.slides(from: 1, to: 2, rowSizes: [1, 1, 1, 1, 1]))
+        #expect(!m.slides(from: 4, to: 0, rowSizes: [1, 1, 1, 1, 1]))
+        #expect(!m.slides(from: 0, to: 4, rowSizes: [1, 1, 1, 1, 1]))
+    }
+
+    @Test(arguments: [(0, []), (10, [10]), (11, [6, 5]), (12, [6, 6]), (20, [10, 10]), (21, [7, 7, 7])])
+    func rowsAreSplitEvenly(count: Int, expected: [Int]) {
+        #expect(PanelMetrics.rowSizes(count: count, perRow: 10) == expected)
+    }
+
+    @Test func slidesFollowUnevenRows() {
+        let m = PanelMetrics(isList: false, icon: 96)
+        #expect(m.slides(from: 4, to: 5, rowSizes: [6, 5]))
+        #expect(!m.slides(from: 5, to: 6, rowSizes: [6, 5]))
+        #expect(!m.slides(from: 6, to: 5, rowSizes: [6, 5]))
+        #expect(m.slides(from: 6, to: 7, rowSizes: [6, 5]))
     }
 
     @Test func itemsPerRowFitsTheScreen() {
         let m = PanelMetrics(isList: false, icon: 96)
         // (1440 - 120 - 44) / 132 = 9.7 -> 9
-        #expect(m.itemsPerRow(availableWidth: 1440, maxPerRow: 0) == 9)
-        #expect(m.itemsPerRow(availableWidth: 1440, maxPerRow: 5) == 5)
-        #expect(m.itemsPerRow(availableWidth: 1440, maxPerRow: 12) == 9)
+        #expect(m.itemsPerRow(availableWidth: 1440) == 9)
     }
 
     @Test func itemsPerRowIsAtLeastOneAndCountsSpacing() {
         let tiny = PanelMetrics(isList: false, icon: 96)
-        #expect(tiny.itemsPerRow(availableWidth: 100, maxPerRow: 0) == 1)
+        #expect(tiny.itemsPerRow(availableWidth: 100) == 1)
         let loose = PanelMetrics(isList: false, icon: 96, spacing: 24)
-        #expect(loose.itemsPerRow(availableWidth: 1440, maxPerRow: 0) < tiny.itemsPerRow(availableWidth: 1440, maxPerRow: 0))
+        #expect(loose.itemsPerRow(availableWidth: 1440) < tiny.itemsPerRow(availableWidth: 1440))
     }
 }
 
@@ -190,7 +201,7 @@ struct AppearancePreferencesTests {
     @Test func defaultsKeepTheCurrentLook() {
         let p = Preferences(defaults: makeDefaults())
         #expect(p.panelTheme == .glass && p.colorScheme == .system)
-        #expect(p.cornerRadius == 40 && p.itemSpacing == 0 && p.maxPerRow == 0)
+        #expect(p.cornerRadius == 40 && p.itemSpacing == 0)
         #expect(p.layoutStyle == .strip && p.panelPosition == .center)
         #expect(p.textSize == .medium && p.fontDesign == .system && p.showAppNames)
     }
@@ -203,7 +214,6 @@ struct AppearancePreferencesTests {
         p.cornerRadius = 12
         p.layoutStyle = .list
         p.itemSpacing = 8
-        p.maxPerRow = 6
         p.panelPosition = .bottom
         p.textSize = .large
         p.fontDesign = .rounded
@@ -211,7 +221,7 @@ struct AppearancePreferencesTests {
 
         let r = Preferences(defaults: defaults)
         #expect(r.panelTheme == .solid && r.colorScheme == .dark)
-        #expect(r.cornerRadius == 12 && r.itemSpacing == 8 && r.maxPerRow == 6)
+        #expect(r.cornerRadius == 12 && r.itemSpacing == 8)
         #expect(r.layoutStyle == .list && r.panelPosition == .bottom)
         #expect(r.textSize == .large && r.fontDesign == .rounded && !r.showAppNames)
     }
@@ -247,11 +257,9 @@ struct AppearancePreferencesTests {
     @Test func badStoredValuesFallBack() {
         let defaults = makeDefaults()
         defaults.set("neon", forKey: "panelTheme")
-        defaults.set(99, forKey: "maxPerRow")
         defaults.set(9000.0, forKey: "cornerRadius")
         let p = Preferences(defaults: defaults)
         #expect(p.panelTheme == .glass)
-        #expect(p.maxPerRow == 0)
         #expect(p.cornerRadius == Preferences.cornerRadiusRange.upperBound)
     }
 

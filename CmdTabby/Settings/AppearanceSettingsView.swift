@@ -78,14 +78,6 @@ struct AppearanceSettingsView: View {
                     Text("\(Int(preferences.itemSpacing)) pt")
                 }
             }
-            SettingsRow(title: "Wrap after", subtitle: "How many windows fit on a row before a new one starts.") {
-                Picker("", selection: $preferences.maxPerRow) {
-                    ForEach(Preferences.maxPerRowChoices, id: \.self) { Text($0 == 0 ? "Auto" : "\($0)").tag($0) }
-                }
-                .labelsHidden()
-                .settingsMenu()
-            }
-            .settingsEnabled(preferences.layoutStyle == .strip)
             SettingsRow(title: "Position") {
                 segmented($preferences.panelPosition)
             }

@@ -13,7 +13,7 @@ struct AppearancePreview: View {
             liquid: preferences.liquidSelection, speed: preferences.liquidSpeed,
             cornerRadius: preferences.cornerRadius, opacity: preferences.panelOpacity,
             layout: preferences.layoutStyle, iconSize: preferences.iconSize, spacing: preferences.itemSpacing,
-            maxPerRow: preferences.maxPerRow, textSize: preferences.textSize, font: preferences.fontDesign,
+            textSize: preferences.textSize, font: preferences.fontDesign,
             alignment: preferences.titleAlignment, labelPosition: preferences.labelPosition,
             ellipsis: preferences.ellipsisPosition, boldTitle: preferences.boldSelectedTitle,
             statusIcons: preferences.showStatusIcons, names: preferences.showAppNames, titles: preferences.showWindowTitles
@@ -35,7 +35,6 @@ struct AppearancePreview: View {
         let layout: LayoutStyle
         let iconSize: IconSize
         let spacing: Double
-        let maxPerRow: Int
         let textSize: TextSize
         let font: FontDesign
         let alignment: TitleAlignment

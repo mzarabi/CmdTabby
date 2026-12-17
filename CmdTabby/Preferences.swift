@@ -55,8 +55,6 @@ final class Preferences {
     static let opacityRange = 0.5...1.0
     static let cornerRadiusRange = 0.0...50.0
     static let itemSpacingRange = 0.0...24.0
-    /// Choices for "Wrap after". 0 means as many as fit the screen.
-    static let maxPerRowChoices = [0, 4, 5, 6, 7, 8, 10, 12]
 
     @ObservationIgnored private let defaults: UserDefaults
     /// Called after `appVisibility` changes so the app can add or remove its menu bar item and Dock icon.
@@ -125,7 +123,6 @@ final class Preferences {
             defaults.set(itemSpacing, forKey: Keys.itemSpacing)
         }
     }
-    var maxPerRow: Int { didSet { defaults.set(maxPerRow, forKey: Keys.maxPerRow) } }
     var panelPosition: PanelPosition { didSet { defaults.set(panelPosition.rawValue, forKey: Keys.panelPosition) } }
     var textSize: TextSize { didSet { defaults.set(textSize.rawValue, forKey: Keys.textSize) } }
     var fontDesign: FontDesign { didSet { defaults.set(fontDesign.rawValue, forKey: Keys.fontDesign) } }
@@ -167,8 +164,6 @@ final class Preferences {
         cornerRadius = Self.cornerRadiusRange.clamp(defaults.object(forKey: Keys.cornerRadius) as? Double ?? 40)
         layoutStyle = Self.option(defaults, Keys.layoutStyle, default: .strip)
         itemSpacing = Self.itemSpacingRange.clamp(defaults.object(forKey: Keys.itemSpacing) as? Double ?? 0)
-        let savedMax = defaults.object(forKey: Keys.maxPerRow) as? Int ?? 0
-        maxPerRow = Self.maxPerRowChoices.contains(savedMax) ? savedMax : 0
         panelPosition = Self.option(defaults, Keys.panelPosition, default: .center)
         textSize = Self.option(defaults, Keys.textSize, default: .medium)
         fontDesign = Self.option(defaults, Keys.fontDesign, default: .system)
@@ -197,7 +192,6 @@ final class Preferences {
         layoutStyle = .strip
         iconSize = .medium
         itemSpacing = 0
-        maxPerRow = 0
         panelPosition = .center
         textSize = .medium
         fontDesign = .system
@@ -245,7 +239,6 @@ final class Preferences {
         static let cornerRadius = "cornerRadius"
         static let layoutStyle = "layoutStyle"
         static let itemSpacing = "itemSpacing"
-        static let maxPerRow = "maxPerRow"
         static let panelPosition = "panelPosition"
         static let textSize = "textSize"
         static let fontDesign = "fontDesign"

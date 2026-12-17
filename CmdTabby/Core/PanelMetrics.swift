@@ -59,15 +59,29 @@ public struct PanelMetrics: Equatable {
 
     /// Whether a selection highlight should slide between two cells: only to a neighbor. Wrapping around
     /// or changing rows would drag it across the other icons.
-    public func slides(from: Int, to: Int, perRow: Int) -> Bool {
-        abs(to - from) == 1 && (isList || from / perRow == to / perRow)
+    public func slides(from: Int, to: Int, rowSizes: [Int]) -> Bool {
+        guard abs(to - from) == 1 else { return false }
+        guard !isList else { return true }
+        // The higher of the two indices is on a new row exactly when a row ends just before it.
+        var end = 0
+        return !rowSizes.contains { size in
+            end += size
+            return end == max(from, to)
+        }
     }
 
-    /// How many cells go on one row. The list is always one per row.
-    public func itemsPerRow(availableWidth: CGFloat, maxPerRow: Int) -> Int {
+    /// How many cells fit on one row. The list is always one per row.
+    public func itemsPerRow(availableWidth: CGFloat) -> Int {
         guard !isList else { return 1 }
         let usable = availableWidth - 2 * screenMargin - 2 * padding
-        let fits = max(1, Int((usable + spacing) / (cellWidth + spacing)))
-        return maxPerRow > 0 ? max(1, min(maxPerRow, fits)) : fits
+        return max(1, Int((usable + spacing) / (cellWidth + spacing)))
+    }
+
+    /// How many cells go on each row: the fewest rows that hold them all, split as evenly as possible.
+    /// When it doesn't divide, the earlier rows get one more.
+    public static func rowSizes(count: Int, perRow: Int) -> [Int] {
+        guard count > 0 else { return [] }
+        let rows = (count + perRow - 1) / perRow
+        return (0..<rows).map { count / rows + ($0 < count % rows ? 1 : 0) }
     }
 }

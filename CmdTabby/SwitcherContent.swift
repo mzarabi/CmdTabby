@@ -9,7 +9,7 @@ final class SwitcherContent {
     private var cells: [SwitcherCell] = []
     private var plate: SelectionPlateView?
     private var metrics = PanelMetrics(isList: false, icon: 0)
-    private var perRow = 1
+    private var rowSizes: [Int] = []
     private(set) var selectedIndex = 0
 
     /// The themed background with the cells inside it.
@@ -40,7 +40,7 @@ final class SwitcherContent {
     func select(_ index: Int, animated: Bool = true) {
         for (i, c) in cells.enumerated() { c.setSelected(i == index, animated: animated) }
         let cell = cells.indices.contains(index) ? cells[index] : nil
-        let slide = animated && metrics.slides(from: selectedIndex, to: index, perRow: perRow)
+        let slide = animated && metrics.slides(from: selectedIndex, to: index, rowSizes: rowSizes)
         selectedIndex = index
         plate?.move(to: cell?.selectionAnchor, cornerRadius: cell?.selectionRadius ?? 0, animated: slide)
     }
@@ -56,15 +56,18 @@ final class SwitcherContent {
     }
 
     private func makeContent(metrics: PanelMetrics, availableWidth: CGFloat) -> NSStackView {
-        perRow = metrics.itemsPerRow(availableWidth: availableWidth, maxPerRow: preferences.maxPerRow)
+        rowSizes = PanelMetrics.rowSizes(count: cells.count,
+                                         perRow: metrics.itemsPerRow(availableWidth: availableWidth))
         let rows = NSStackView()
         rows.orientation = .vertical
         rows.alignment = .centerX
         rows.spacing = metrics.isList ? max(metrics.spacing, 2) : 6 + metrics.spacing
         rows.edgeInsets = NSEdgeInsets(top: metrics.padding, left: metrics.padding,
                                        bottom: metrics.padding, right: metrics.padding)
-        for start in stride(from: 0, to: cells.count, by: perRow) {
-            let row = NSStackView(views: Array(cells[start..<min(start + perRow, cells.count)]))
+        var start = 0
+        for size in rowSizes {
+            let row = NSStackView(views: Array(cells[start..<start + size]))
+            start += size
             row.orientation = .horizontal
             row.spacing = metrics.spacing
             rows.addArrangedSubview(row)
