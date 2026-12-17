@@ -13,7 +13,6 @@ struct AppearanceSettingsView: View {
                 lookSection
                 layoutSection
                 textSection
-                privacySection
                 resetSection
             }
             // Rows fade out before they reach the preview, instead of being cut off against its edge.
@@ -117,17 +116,6 @@ struct AppearanceSettingsView: View {
             }
             SettingsRow(title: "Show window titles", subtitle: "Tells apart several windows of the same app.") {
                 SettingsSwitch(isOn: $preferences.showWindowTitles)
-            }
-        }
-    }
-
-    private var privacySection: some View {
-        SettingsSection(title: "Privacy") {
-            SettingsRow(
-                title: "Hide from screen sharing",
-                subtitle: "Keeps the switcher out of screenshots, recordings and shared screens."
-            ) {
-                SettingsSwitch(isOn: $preferences.hideFromScreenSharing)
             }
         }
     }

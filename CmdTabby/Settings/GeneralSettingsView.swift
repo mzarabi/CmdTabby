@@ -47,6 +47,15 @@ struct GeneralSettingsView: View {
                     .settingsMenu()
                 }
             }
+
+            SettingsSection(title: "Privacy") {
+                SettingsRow(
+                    title: "Hide from screen sharing",
+                    subtitle: "Keeps the switcher out of screenshots, recordings and shared screens."
+                ) {
+                    SettingsSwitch(isOn: $preferences.hideFromScreenSharing)
+                }
+            }
         }
         .task {
             while !Task.isCancelled {

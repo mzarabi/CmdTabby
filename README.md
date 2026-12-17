@@ -21,6 +21,7 @@ hold ⌘, tap ⇥ ⇥ ⇥       →  walk through every window, release to switc
 hold ⌘, press ⇧⇥        →  walk backwards
 hold ⌘, press `         →  cycle only the windows of the app you're in
 hold ⌘, press W M H Q   →  close, minimize, hide or quit the selected one
+hold ⌘, use the mouse   →  hover to select a window, click to switch to it
 ```
 
 ## Why CmdTabby
@@ -64,9 +65,9 @@ Built in Swift and AppKit for macOS 26. CmdTabby makes no network connections an
 
 | Page | What's in it |
 | --- | --- |
-| **General** | Accessibility status, launch at login, and where CmdTabby lives: menu bar, Dock, both or neither. |
-| **Switcher** | The two shortcuts, show delay, which Spaces to list, and whether minimized and hidden-app windows are included. |
-| **Appearance** | Theme, light or dark, selection style, corner radius, opacity, layout, icon size, spacing, position, screen, labels and privacy, with a live preview. |
+| **General** | Accessibility status, launch at login, where CmdTabby lives (menu bar, Dock, both or neither), and hiding from screen sharing. |
+| **Switcher** | The two shortcuts, show delay, hover to select, which Spaces to list, and whether minimized and hidden-app windows are included. |
+| **Appearance** | Theme, light or dark, selection style, corner radius, opacity, layout, icon size, spacing, position, screen, and labels, with a live preview. |
 | **Apps** | Per-app *Always / With windows / Never* rules and pinned apps. |
 
 The Dock icon appears whenever Settings is open, even if CmdTabby normally lives only in the menu bar. Launching CmdTabby again from Finder or Spotlight opens Settings, which is the way back in if you hide the menu bar icon or choose Neither.
@@ -83,6 +84,7 @@ The Dock icon appears whenever Settings is open, even if CmdTabby normally lives
 | M | Minimize the selected window |
 | H | Hide the selected window's app |
 | Q | Quit the selected window's app |
+| Click | Switch to that window |
 | Esc | Cancel |
 
 Shortcuts must include ⌘, ⌥ or ⌃, so plain typing is never hijacked. If you move off ⌘⇥, the system switcher comes back on ⌘⇥.

@@ -28,6 +28,12 @@ public struct Selection: Equatable {
         index = ((index + (reverse ? -1 : 1)) % count + count) % count
     }
 
+    /// Moves to a specific index, e.g. the window under the pointer. Out-of-range indexes are ignored.
+    public mutating func select(_ index: Int) {
+        guard (0..<count).contains(index) else { return }
+        self.index = index
+    }
+
     /// Call after the item at the current index was removed from the list.
     public mutating func removeCurrent() {
         count = max(0, count - 1)

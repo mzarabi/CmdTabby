@@ -11,10 +11,27 @@ final class SwitcherController {
     private var selection = Selection()
     private var isOpen = false
     private var showTask: Task<Void, Never>?
+    /// Called when a click ended the switch while the shortcut's modifiers may still be held.
+    var onClickCommit: () -> Void = {}
 
     init(preferences: Preferences) {
         self.preferences = preferences
         self.panel = SwitcherPanel(preferences: preferences)
+        panel.onHover = { [weak self] index in self?.hover(index) }
+        panel.onClick = { [weak self] index in self?.click(index) }
+    }
+
+    private func hover(_ index: Int) {
+        guard isOpen, preferences.selectOnHover, index != selection.index, windows.indices.contains(index) else { return }
+        selection.select(index)
+        panel.select(index)
+    }
+
+    private func click(_ index: Int) {
+        guard isOpen, windows.indices.contains(index) else { return }
+        selection.select(index)
+        onClickCommit()
+        commit()
     }
 
     func handle(_ cmd: SwitcherCommand) {

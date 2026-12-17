@@ -62,6 +62,47 @@ struct SwitcherPanelTests {
 }
 
 @MainActor
+struct SwitcherHitTestingTests {
+    @Test func selectionIgnoresOutOfRangeIndexes() {
+        var selection = Selection()
+        selection.start(count: 3, reverse: false)
+        selection.select(2)
+        #expect(selection.index == 2)
+        selection.select(3)
+        selection.select(-1)
+        #expect(selection.index == 2)
+    }
+
+    @Test(arguments: [LayoutStyle.strip, .list])
+    func findsTheCellUnderAPoint(layout: LayoutStyle) throws {
+        let name = "CmdTabbyTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let preferences = Preferences(defaults: defaults)
+        preferences.panelTheme = .solid
+        preferences.layoutStyle = layout
+        let items = (1...3).map { WindowItem(id: UInt32($0), pid: 1, appName: "A", title: "t", isMinimized: false) }
+        let content = SwitcherContent(preferences: preferences, windows: items, icons: [:],
+                                      availableWidth: 2000, blending: .withinWindow)
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: content.size),
+                              styleMask: [.borderless], backing: .buffered, defer: true)
+        window.contentView = content.view
+        content.view.layoutSubtreeIfNeeded()
+
+        func cells(in view: NSView) -> [SwitcherCell] {
+            view.subviews.flatMap { sub in (sub as? SwitcherCell).map { [$0] } ?? cells(in: sub) }
+        }
+        let found = cells(in: content.view)
+        #expect(found.count == 3)
+        for (index, cell) in found.enumerated() {
+            let frame = cell.convert(cell.bounds, to: content.view)
+            #expect(content.index(at: NSPoint(x: frame.midX, y: frame.midY)) == index)
+        }
+        #expect(content.index(at: NSPoint(x: 1, y: 1)) == nil)
+    }
+}
+
+@MainActor
 final class SwitcherCellTests {
     private var windows: [NSWindow] = []
     private let style = CellStyle(font: .system, textScale: 1, radius: 26, showNames: true, showTitles: true,

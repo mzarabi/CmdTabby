@@ -37,20 +37,20 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
 
     var keywords: String {
         switch self {
-        case .general: "permission accessibility access launch login startup dock menu bar show visibility"
+        case .general: "permission accessibility access launch login startup dock menu bar show visibility privacy screen sharing recording screenshots"
         case .switcher:
             """
             shortcut keybind keybinding hotkey rebind change key delay tap hold show minimized hidden windows \
-            shortcuts keys tab close minimize quit hide spaces desktop fullscreen
+            shortcuts keys tab close minimize quit hide spaces desktop fullscreen mouse hover click pointer
             """
         case .appearance:
             """
             theme glass frosted solid dark light color accent selection corner radius opacity transparent \
             layout list strip grid icon size spacing wrap position top bottom center screen display pointer \
-            primary text font names titles sharing recording privacy preview reset
+            primary text font names titles preview reset
             """
         case .apps: "apps rules pinned pin always never show hide exclude ignore skip add app order"
-        case .about: "version"
+        case .about: "version github source code license mit issue bug report feedback"
         }
     }
 

@@ -50,8 +50,9 @@ final class HotkeyTap: @unchecked Sendable {
     private var thread: Thread?
     private let runLoop = OSAllocatedUnfairLock<CFRunLoop?>(initialState: nil)
     private let bindings = OSAllocatedUnfairLock(initialState: Bindings())
-    /// Modifiers that must stay held to keep the switcher open. Only touched on the tap thread.
-    private var activeModifiers: Shortcut.Modifiers?
+    /// Modifiers that must stay held to keep the switcher open. Read and written on the tap thread,
+    /// and cleared from the main thread by `stop()` and `endSession()`.
+    private let activeModifiers = OSAllocatedUnfairLock<Shortcut.Modifiers?>(initialState: nil)
 
     init(handler: @escaping @MainActor (SwitcherCommand) -> Void) {
         self.handler = handler
@@ -105,7 +106,13 @@ final class HotkeyTap: @unchecked Sendable {
         }
         tap = nil
         thread = nil
-        activeModifiers = nil
+        endSession()
+    }
+
+    /// Forgets the open switcher, for when it was closed by something other than the keyboard.
+    /// Keys go back to the front app, and the next shortcut press opens the switcher again.
+    func endSession() {
+        activeModifiers.withLock { $0 = nil }
     }
 
     private func send(_ cmd: SwitcherCommand) {
@@ -120,10 +127,13 @@ final class HotkeyTap: @unchecked Sendable {
             return Unmanaged.passUnretained(event)
 
         case .flagsChanged:
-            if let held = activeModifiers, !held.isSubset(of: Shortcut.Modifiers(event.flags)) {
-                activeModifiers = nil
-                send(.commit)
+            let flags = Shortcut.Modifiers(event.flags)
+            let released = activeModifiers.withLock { held in
+                guard let modifiers = held, !modifiers.isSubset(of: flags) else { return false }
+                held = nil
+                return true
             }
+            if released { send(.commit) }
             return Unmanaged.passUnretained(event)
 
         case .keyDown, .keyUp:
@@ -151,21 +161,22 @@ final class HotkeyTap: @unchecked Sendable {
 
         if let trigger {
             if isDown {
-                if activeModifiers != nil {
-                    send(.step(reverse: reverse))
-                } else {
-                    activeModifiers = trigger.shortcut.modifiers
-                    send(.begin(reverse: reverse, currentAppOnly: trigger.appOnly))
+                let modifiers = trigger.shortcut.modifiers
+                let wasOpen = activeModifiers.withLock { held in
+                    if held != nil { return true }
+                    held = modifiers
+                    return false
                 }
+                send(wasOpen ? .step(reverse: reverse) : .begin(reverse: reverse, currentAppOnly: trigger.appOnly))
             }
             return nil
         }
 
-        guard activeModifiers != nil, let command = activeCommand(for: code) else {
+        guard activeModifiers.withLock({ $0 != nil }), let command = activeCommand(for: code) else {
             return Unmanaged.passUnretained(event)
         }
         if isDown {
-            if case .cancel = command { activeModifiers = nil }
+            if case .cancel = command { endSession() }
             send(command)
         }
         return nil
