@@ -39,13 +39,13 @@ A fast tap switches straight away and the panel never appears. Hold the modifier
 While the switcher is open, **W** closes the selected window, **M** minimizes it, **H** hides its app and **Q** quits it. Arrow keys move the selection and **Esc** cancels.
 
 **Liquid Glass, and your look.**
-The default theme is clear Liquid Glass with a soft frosted plate behind the selected icon. Prefer something calmer? Pick Frosted or Solid, force light or dark, and tune corner radius and opacity.
+The default theme is clear Liquid Glass with a soft frosted plate behind the selected icon that pours like liquid to the next one as you move (set the speed, or turn it off). Prefer something calmer? Pick Frosted or Solid, force light or dark, and tune corner radius and opacity.
 
 **Layout and labels.**
 A strip of big icons or a list with one window per row. Choose the icon size, spacing, where the panel sits and which screen it opens on. Labels are tunable too: text size, font, title alignment and position, where long titles get their ellipsis, bold selected titles and status icons for hidden or minimized windows. A live preview in Settings shows changes as you make them.
 
 **You decide what shows.**
-Per app, pick *Always* (listed even with no windows, and opens the app when chosen), *With windows* (the default) or *Never*. Pin the apps you reach for most to put their windows first. Minimized windows and windows of hidden apps can be included or left out.
+Sort windows by most recently used, app name, launch order or Dock order. Per app, pick *Always* (listed even with no windows, and opens the app when chosen), *With windows* (the default) or *Never*. Pin the apps you reach for most to put their windows first. Minimized windows and windows of hidden apps can be included or left out.
 
 **Native and private.**
 Built in Swift and AppKit for macOS 26. CmdTabby makes no network connections and keeps its settings on your Mac. It can hide itself from screenshots, recordings and screen sharing.
@@ -66,8 +66,8 @@ Built in Swift and AppKit for macOS 26. CmdTabby makes no network connections an
 | Page | What's in it |
 | --- | --- |
 | **General** | Accessibility status, launch at login, where CmdTabby lives (menu bar, Dock, both or neither), and hiding from screen sharing. |
-| **Switcher** | The two shortcuts, show delay, hover to select, which Spaces to list, and whether minimized and hidden-app windows are included. |
-| **Appearance** | Theme, light or dark, selection style, corner radius, opacity, layout, icon size, spacing, position, screen, and labels, with a live preview. |
+| **Switcher** | The two shortcuts, show delay, hover to select, sort order, which Spaces to list, instant Space switching, and whether minimized and hidden-app windows are included. |
+| **Appearance** | Theme, light or dark, liquid animation and its speed, corner radius, opacity, layout, icon size, spacing, position, screen, and labels, with a live preview. |
 | **Apps** | Per-app *Always / With windows / Never* rules and pinned apps. |
 
 The Dock icon appears whenever Settings is open, even if CmdTabby normally lives only in the menu bar. Launching CmdTabby again from Finder or Spotlight opens Settings, which is the way back in if you hide the menu bar icon or choose Neither.
@@ -116,12 +116,17 @@ CmdTabby/
   HotkeyTap.swift            the keyboard event tap behind the shortcuts
   SwitcherController.swift   begin, step, commit and cancel
   SwitcherPanel.swift        the panel and its Glass, Frosted and Solid backgrounds
-  SwitcherCell.swift         one window: icon, labels and selection plate
+  SwitcherContent.swift      cells and background, shared by the panel and the live preview
+  SwitcherCell.swift         one window: icon and labels
+  SelectionPlateView.swift   the glass selection and its liquid animation
   GlassRimView.swift         the specular rim on the glass panel
   WindowCatalog.swift        finds and orders windows
   WindowDiscovery.swift      finds windows on other Spaces
   Activator.swift            raise, close, minimize, hide and quit
-  Preferences.swift          settings and their option types
+  SpaceSwipe.swift           switches Spaces without the slide animation
+  PrivateAPIs.swift          the private macOS APIs used for Spaces
+  Preferences.swift          stored settings and general option types
+  AppearanceOptions.swift    option types for the Appearance page
   Core/                      pure logic: ordering, filters, rules, shortcuts, metrics
   Settings/                  the Settings window and its pages
 CmdTabbyTests/               tests for ordering, rules, shortcuts, preferences and cells
