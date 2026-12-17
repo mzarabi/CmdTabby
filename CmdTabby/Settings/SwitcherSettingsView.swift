@@ -55,6 +55,23 @@ struct SwitcherSettingsView: View {
                     SettingsSwitch(isOn: $preferences.includeHiddenApps)
                 }
             }
+
+            SettingsSection(title: "Spaces") {
+                SettingsRow(title: "Show windows from", subtitle: preferences.spaceScope.explanation) {
+                    Picker("", selection: $preferences.spaceScope) {
+                        ForEach(SpaceScope.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .settingsMenu()
+                }
+                SettingsRow(
+                    title: "Switch Spaces instantly",
+                    subtitle: "Skips the slide animation."
+                ) {
+                    SettingsSwitch(isOn: $preferences.instantSpaceSwitch)
+                }
+                .settingsEnabled(preferences.spaceScope == .all)
+            }
         }
     }
 }

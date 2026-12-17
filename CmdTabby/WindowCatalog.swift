@@ -19,38 +19,76 @@ struct LiveWindow {
 /// The windows to show and where the focused one sits, so the selection can start one past it.
 struct WindowSnapshot {
     var windows: [LiveWindow] = []
-    var focusedIndex = 0
+    /// Nil when no listed window is on screen.
+    var focusedIndex: Int? = 0
 }
 
 @MainActor
 final class WindowCatalog {
     private(set) var mru: MRUList
     private let store: MRUStore
+    private let discovery = WindowDiscovery()
+    private var observers: [NSObjectProtocol] = []
 
     init(store: MRUStore = MRUStore()) {
         self.store = store
         mru = MRUList(ids: store.load())
+        discovery.refresh()
+
+        let center = NSWorkspace.shared.notificationCenter
+        let names = [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification,
+                     NSWorkspace.didLaunchApplicationNotification]
+        observers = names.map { name in
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.focusMayHaveChanged() }
+            }
+        }
     }
 
-    /// Enumerates all standard windows (one entry per window, not per app) on the current Space.
+    /// Records focus changes made with the mouse or trackpad, which the recent order needs once
+    /// windows are spread over Spaces, and picks up any new windows.
+    private func focusMayHaveChanged() {
+        discovery.refresh()
+        // The focused window settles a moment after the notification.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, let id = self.focusedWindowID() else { return }
+                self.mru.bump(id)
+            }
+        }
+    }
+
+    private func focusedWindowID() -> UInt32? {
+        guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
+        let axApp = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(axApp, 0.25)
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(axApp, kAXFocusedWindowAttribute as CFString, &value) == .success,
+              let window = value, CFGetTypeID(window) == AXUIElementGetTypeID() else { return nil }
+        let element = unsafeBitCast(window, to: AXUIElement.self)
+        guard WindowDiscovery.isSwitchable(element) else { return nil }
+        return windowID(of: element)
+    }
+
+    /// Enumerates all standard windows (one entry per window, not per app), on all Spaces.
     func snapshot(onlyPID: pid_t? = nil, filter: WindowFilter = WindowFilter(), pinned: [String] = [],
                   order: SortOrder = .recent) -> WindowSnapshot {
         var result: [LiveWindow] = []
         var launchDates: [Int32: Date] = [:]
+        let placed = WindowDiscovery.placedWindows()
+        let visible = visibleSpaces()
+        let active = activeSpace()
+        var hasUnknownWindows = false
 
         // CmdTabby is included too: it's only `.regular` with a window to list while Settings is open.
         for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
             if let onlyPID, app.processIdentifier != onlyPID { continue }
 
             if let launched = app.launchDate { launchDates[app.processIdentifier] = launched }
-            let axApp = AXUIElementCreateApplication(app.processIdentifier)
-            AXUIElementSetMessagingTimeout(axApp, 0.25)
-            var value: CFTypeRef?
-            guard AXUIElementCopyAttributeValue(axApp, kAXWindowsAttribute as CFString, &value) == .success,
-                  let windows = value as? [AXUIElement] else { continue }
+            guard let found = windows(of: app, placed: placed, visible: visible, active: active) else { continue }
+            hasUnknownWindows = hasUnknownWindows || found.hasUnknown
 
-            for win in windows {
-                guard isSwitchable(win), let id = windowID(of: win) else { continue }
+            for (id, win, space) in found.windows {
                 let item = WindowItem(
                     id: id,
                     pid: app.processIdentifier,
@@ -58,17 +96,23 @@ final class WindowCatalog {
                     title: string(win, kAXTitleAttribute) ?? "",
                     isMinimized: bool(win, kAXMinimizedAttribute) ?? false,
                     isAppHidden: app.isHidden,
-                    bundleID: app.bundleIdentifier
+                    bundleID: app.bundleIdentifier,
+                    space: space
                 )
                 guard filter.accepts(item) else { continue }
                 result.append(LiveWindow(item: item, ax: win, app: app, appURL: nil, icon: app.icon))
             }
         }
 
-        let ordered = mru.order(items: result.map(\.item), zOrder: onScreenZOrder())
+        if hasUnknownWindows { discovery.refresh() }
+
+        let zOrder = onScreenZOrder()
+        let ordered = mru.order(items: result.map(\.item), zOrder: zOrder)
         let byID = Dictionary(result.map { ($0.item.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let live = ordered.compactMap { byID[$0.id] }
-        if onlyPID == nil { mru.replace(with: live.map(\.item.id)) }
+        let all = ordered.compactMap { byID[$0.id] }
+        if onlyPID == nil { mru.replace(with: all.map(\.item.id)) }
+        // Only after recording the order, so a narrow scope doesn't erase other Spaces' history.
+        let live = all.filter { filter.acceptsSpace($0.item) }
 
         let combined = onlyPID == nil ? live + placeholders(for: filter, existing: live) : live
         let byItem = Dictionary(combined.map { ($0.item.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -78,11 +122,42 @@ final class WindowCatalog {
 
         // Recent order starts on the previous window (index 1), whatever is pinned. Other orders
         // start one past the focused window, wherever the sort put it.
-        var focusedIndex = 0
-        if order != .recent, let front = live.first {
+        let onScreen = Set(zOrder)
+        var focusedIndex: Int? = live.contains { onScreen.contains($0.item.id) } ? 0 : nil
+        if focusedIndex != nil, order != .recent, let front = live.first {
             focusedIndex = final.firstIndex { $0.item.id == front.item.id } ?? 0
         }
         return WindowSnapshot(windows: final, focusedIndex: focusedIndex)
+    }
+
+    /// The app's switchable windows on every Space, and whether it has windows with no handle yet.
+    /// Nil if the app didn't answer.
+    private func windows(of app: NSRunningApplication, placed: [pid_t: [UInt32: Set<UInt64>]],
+                         visible: Set<UInt64>, active: UInt64?)
+    -> (windows: [(id: UInt32, ax: AXUIElement, space: WindowSpace)], hasUnknown: Bool)? {
+        let axApp = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(axApp, 0.25)
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(axApp, kAXWindowsAttribute as CFString, &value) == .success,
+              let listed = value as? [AXUIElement] else { return nil }
+
+        let spacesByID = placed[app.processIdentifier] ?? [:]
+        // Some apps list windows from other Spaces here too, so ask where each window is.
+        var windows: [(id: UInt32, ax: AXUIElement, space: WindowSpace)] = listed.compactMap { win in
+            guard WindowDiscovery.isSwitchable(win), let id = windowID(of: win) else { return nil }
+            return (id, win, WindowSpace.of(spacesByID[id] ?? [], visible: visible, active: active))
+        }
+        discovery.remember(windows.map { ($0.id, $0.ax) })
+        let listedIDs = Set(windows.map(\.id))
+        var hasUnknown = false
+        for (id, spaces) in spacesByID where !listedIDs.contains(id) && spaces.isDisjoint(with: visible) {
+            if let win = discovery.element(for: id) {
+                if WindowDiscovery.isSwitchable(win) { windows.append((id, win, .other)) }
+            } else {
+                hasUnknown = true
+            }
+        }
+        return (windows, hasUnknown)
     }
 
     /// Bundle IDs of the apps pinned in the Dock, left to right.
@@ -119,12 +194,6 @@ final class WindowCatalog {
     }
 
     // MARK: helpers
-
-    private func isSwitchable(_ win: AXUIElement) -> Bool {
-        guard string(win, kAXRoleAttribute) == kAXWindowRole else { return false }
-        let sub = string(win, kAXSubroleAttribute)
-        return sub == kAXStandardWindowSubrole || sub == kAXDialogSubrole
-    }
 
     /// CGWindowIDs of normal-layer on-screen windows, front to back.
     private func onScreenZOrder() -> [UInt32] {

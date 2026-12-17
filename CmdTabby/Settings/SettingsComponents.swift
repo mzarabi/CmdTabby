@@ -93,6 +93,8 @@ private struct SettingsMenuStyle: ViewModifier {
             .onHover { hovering = $0 }
             .animation(.easeOut(duration: 0.12), value: hovering)
             .frame(width: 220, alignment: .trailing)
+            // The hover background hangs outside, so the chevron lines up with switches in other rows.
+            .padding(.trailing, -8)
     }
 }
 

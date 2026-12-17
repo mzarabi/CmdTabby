@@ -3,19 +3,32 @@ import ApplicationServices
 
 /// Window actions: raise, close, minimize, hide, quit.
 enum Activator {
-    static func raise(_ w: LiveWindow) {
+    @MainActor
+    static func raise(_ w: LiveWindow, instantSpaceSwitch: Bool) {
         guard let ax = w.ax, let app = w.app else {
             open(w)
             return
         }
+        // Unminimizing or unhiding can change Space by itself, so those go the normal way.
+        if instantSpaceSwitch, !w.item.isMinimized, !app.isHidden,
+           SpaceSwipe.jump(toWindow: w.item.id, completion: { focus(w, ax: ax, app: app) }) {
+            return
+        }
+        focus(w, ax: ax, app: app)
+    }
+
+    private static func focus(_ w: LiveWindow, ax: AXUIElement, app: NSRunningApplication) {
         if w.item.isMinimized {
             AXUIElementSetAttributeValue(ax, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
         }
-        // Make it the main window first, and activate without `.activateAllWindows`: otherwise the
-        // app's other windows come forward too and end up grouped together in the recent order.
+        if app.isHidden { app.unhide() }
+        // Focusing by window id brings only this window forward, and with the raise below it also
+        // moves to the window's Space. The fallback activates without `.activateAllWindows`:
+        // otherwise the app's other windows come forward too and group together in the recent order.
+        let focused = focusWindow(pid: app.processIdentifier, windowID: w.item.id)
         AXUIElementPerformAction(ax, kAXRaiseAction as CFString)
         AXUIElementSetAttributeValue(ax, kAXMainAttribute as CFString, kCFBooleanTrue)
-        app.activate(from: NSRunningApplication.current, options: [])
+        if !focused { app.activate(from: NSRunningApplication.current, options: []) }
         AXUIElementSetAttributeValue(ax, kAXFocusedAttribute as CFString, kCFBooleanTrue)
     }
 

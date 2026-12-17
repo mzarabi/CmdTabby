@@ -28,6 +28,9 @@ hold ⌘, press W M H Q   →  close, minimize, hide or quit the selected one
 **Windows, not just apps.**
 The system switcher shows one icon per app. CmdTabby shows one entry per window, so two Safari windows or three terminals are separate stops, each with its title underneath.
 
+**Every Space.**
+Windows on other desktops and fullscreen apps are listed too, and choosing one takes you to its Space. You choose how far it looks: *All Spaces*, *Visible Spaces* (the one showing on each display) or *Current Space*. Tired of the slide animation? Turn on *Switch Spaces instantly*, built on the technique from [InstantSpaceSwitcher](https://github.com/jurplel/InstantSpaceSwitcher).
+
 **Quick when you're quick.**
 A fast tap switches straight away and the panel never appears. Hold the modifiers past the show delay and it fades in. The delay is yours to set.
 
@@ -62,7 +65,7 @@ Built in Swift and AppKit for macOS 26. CmdTabby makes no network connections an
 | Page | What's in it |
 | --- | --- |
 | **General** | Accessibility status, launch at login, and where CmdTabby lives: menu bar, Dock, both or neither. |
-| **Switcher** | The two shortcuts, show delay, and whether minimized and hidden-app windows are included. |
+| **Switcher** | The two shortcuts, show delay, which Spaces to list, and whether minimized and hidden-app windows are included. |
 | **Appearance** | Theme, light or dark, selection style, corner radius, opacity, layout, icon size, spacing, position, screen, labels and privacy, with a live preview. |
 | **Apps** | Per-app *Always / With windows / Never* rules and pinned apps. |
 
@@ -88,6 +91,8 @@ Shortcuts must include ⌘, ⌥ or ⌃, so plain typing is never hijacked. If yo
 
 CmdTabby needs one permission: **Accessibility**. macOS requires it to read other apps' windows and to see ⌘Tab before the system does. It uses a keyboard event tap that only reacts to your switcher shortcuts and, while the panel is open, its action keys. Nothing is recorded or sent anywhere, and CmdTabby makes no network connections.
 
+macOS has no public API for windows on other Spaces, so finding and focusing them uses private ones (all in `PrivateAPIs.swift`). If a macOS update breaks them, CmdTabby falls back to the current Space.
+
 ## Build from source
 
 Requirements: macOS 26+, Xcode 26+, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
@@ -112,6 +117,7 @@ CmdTabby/
   SwitcherCell.swift         one window: icon, labels and selection plate
   GlassRimView.swift         the specular rim on the glass panel
   WindowCatalog.swift        finds and orders windows
+  WindowDiscovery.swift      finds windows on other Spaces
   Activator.swift            raise, close, minimize, hide and quit
   Preferences.swift          settings and their option types
   Core/                      pure logic: ordering, filters, rules, shortcuts, metrics
