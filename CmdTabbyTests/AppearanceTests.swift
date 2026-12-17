@@ -8,7 +8,6 @@ struct PanelMetricsTests {
         let m = PanelMetrics(isList: false, icon: 96)
         #expect(m.cellWidth == 132)
         #expect(m.cellHeight == 174)
-        // The same inset above the icon and below the last label.
         let content: CGFloat = 96 + 14 + 17 + 4 + 15
         #expect(m.cellHeight - content == 2 * PanelMetrics.stripInset)
     }
@@ -21,7 +20,7 @@ struct PanelMetricsTests {
         #expect(none.cellHeight < titlesOnly.cellHeight)
         #expect(titlesOnly.cellHeight < both.cellHeight)
         #expect(namesOnly.cellHeight < both.cellHeight)
-        #expect(none.cellHeight == 124) // icon + 14 above and below
+        #expect(none.cellHeight == 124)
     }
 
     @Test func largerTextMakesTallerCells() {

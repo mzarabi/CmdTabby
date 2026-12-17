@@ -81,7 +81,6 @@ private struct SettingsMenuStyle: ViewModifier {
             .fixedSize()
             .padding(.trailing, 14)
             .overlay(alignment: .trailing) {
-                // Drawn by hand so there's room between the text and the chevron.
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -93,7 +92,6 @@ private struct SettingsMenuStyle: ViewModifier {
             .onHover { hovering = $0 }
             .animation(.easeOut(duration: 0.12), value: hovering)
             .frame(width: 220, alignment: .trailing)
-            // The hover background hangs outside, so the chevron lines up with switches in other rows.
             .padding(.trailing, -8)
     }
 }

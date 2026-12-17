@@ -1,8 +1,6 @@
 import ApplicationServices
 import Foundation
 
-// All private-API usage lives in this file.
-
 /// Maps an Accessibility window element to its CGWindowID.
 @_silgen_name("_AXUIElementGetWindow")
 private func _AXUIElementGetWindow(_ element: AXUIElement, _ id: UnsafeMutablePointer<CGWindowID>) -> AXError

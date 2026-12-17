@@ -65,7 +65,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func applyVisibility() {
         let visibility = preferences.appVisibility
-        // The Dock icon also shows while Settings is open, even when the preference hides it.
         let policy: NSApplication.ActivationPolicy = visibility.showsDock || settingsOpen ? .regular : .accessory
         if NSApp.activationPolicy() != policy {
             NSApp.setActivationPolicy(policy)

@@ -4,7 +4,6 @@ struct AppearanceSettingsView: View {
     @Bindable var preferences: Preferences
 
     var body: some View {
-        // The preview sits outside the scroll view, so it stays in sight while changing options further down.
         VStack(spacing: 0) {
             AppearancePreview(preferences: preferences)
                 .padding(.horizontal, 24)
@@ -15,7 +14,6 @@ struct AppearanceSettingsView: View {
                 textSection
                 resetSection
             }
-            // Rows fade out before they reach the preview, instead of being cut off against its edge.
             // The fade is shorter than the page's top padding, so nothing is faded until you scroll.
             .mask {
                 VStack(spacing: 0) {
