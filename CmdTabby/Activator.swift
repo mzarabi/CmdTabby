@@ -11,9 +11,11 @@ enum Activator {
         if w.item.isMinimized {
             AXUIElementSetAttributeValue(ax, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
         }
-        app.activate(from: NSRunningApplication.current, options: [.activateAllWindows])
+        // Make it the main window first, and activate without `.activateAllWindows`: otherwise the
+        // app's other windows come forward too and end up grouped together in the recent order.
         AXUIElementPerformAction(ax, kAXRaiseAction as CFString)
         AXUIElementSetAttributeValue(ax, kAXMainAttribute as CFString, kCFBooleanTrue)
+        app.activate(from: NSRunningApplication.current, options: [])
         AXUIElementSetAttributeValue(ax, kAXFocusedAttribute as CFString, kCFBooleanTrue)
     }
 
