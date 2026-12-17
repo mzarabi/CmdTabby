@@ -38,6 +38,12 @@ struct SwitcherSettingsView: View {
                 }
             }
 
+            SettingsSection(title: "Mouse") {
+                SettingsRow(title: "Select on hover", subtitle: "Clicking a window always switches to it.") {
+                    SettingsSwitch(isOn: $preferences.selectOnHover)
+                }
+            }
+
             SettingsSection(title: "Windows") {
                 SettingsRow(
                     title: "Sort by",

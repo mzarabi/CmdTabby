@@ -45,6 +45,12 @@ final class SwitcherContent {
         plate?.move(to: cell?.selectionAnchor, cornerRadius: cell?.selectionRadius ?? 0, animated: slide)
     }
 
+    /// The index of the cell under `point` (in `view`'s coordinates), or nil over padding and gaps.
+    /// `view` must have been laid out.
+    func index(at point: NSPoint) -> Int? {
+        cells.firstIndex { $0.convert($0.bounds, to: view).contains(point) }
+    }
+
     // MARK: Building
 
     private func currentMetrics() -> PanelMetrics {

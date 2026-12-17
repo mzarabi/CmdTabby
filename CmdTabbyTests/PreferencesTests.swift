@@ -141,6 +141,15 @@ struct PreferencesTests {
         #expect(Preferences(defaults: defaults).spaceScope == .current)
     }
 
+    @Test func selectOnHoverIsOnByDefaultAndPersists() throws {
+        let name = "CmdTabbyTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(Preferences(defaults: defaults).selectOnHover)
+        Preferences(defaults: defaults).selectOnHover = false
+        #expect(!Preferences(defaults: defaults).selectOnHover)
+    }
+
     @Test func instantSpaceSwitchIsOffByDefaultAndPersists() {
         let name = "CmdTabbyTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!

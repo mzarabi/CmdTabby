@@ -91,6 +91,7 @@ final class Preferences {
     var includeHiddenApps: Bool { didSet { defaults.set(includeHiddenApps, forKey: Keys.includeHiddenApps) } }
     var spaceScope: SpaceScope { didSet { defaults.set(spaceScope.rawValue, forKey: Keys.spaceScope) } }
     var instantSpaceSwitch: Bool { didSet { defaults.set(instantSpaceSwitch, forKey: Keys.instantSpaceSwitch) } }
+    var selectOnHover: Bool { didSet { defaults.set(selectOnHover, forKey: Keys.selectOnHover) } }
     /// Per-app "show in switcher" rules, by bundle ID. Apps without a rule behave as `.withWindows`.
     var appRules: [String: AppSwitchRule] {
         didSet { defaults.set(appRules.mapValues(\.rawValue), forKey: Keys.appRules) }
@@ -157,6 +158,7 @@ final class Preferences {
         includeHiddenApps = defaults.object(forKey: Keys.includeHiddenApps) as? Bool ?? true
         spaceScope = Self.loadSpaceScope(defaults)
         instantSpaceSwitch = defaults.object(forKey: Keys.instantSpaceSwitch) as? Bool ?? false
+        selectOnHover = defaults.object(forKey: Keys.selectOnHover) as? Bool ?? true
         appRules = Self.loadRules(defaults)
         pinnedApps = defaults.stringArray(forKey: Keys.pinnedApps) ?? []
         iconSize = Self.option(defaults, Keys.iconSize, default: .medium)
@@ -244,6 +246,7 @@ final class Preferences {
         static let spaceScope = "spaceScope"
         static let instantSpaceSwitch = "instantSpaceSwitch"
         static let legacyIncludeOtherSpaces = "includeOtherSpaces"
+        static let selectOnHover = "selectOnHover"
         static let appRules = "appRules"
         static let pinnedApps = "pinnedApps"
         static let legacyExcludedApps = "excludedApps"
