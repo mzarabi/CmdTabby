@@ -116,7 +116,6 @@ final class SwitcherCellTests {
     private func laidOutCell(title: String, metrics: PanelMetrics) -> SwitcherCell {
         let item = WindowItem(id: 1, pid: 1, appName: "Rex", title: title, isMinimized: false)
         let cell = SwitcherCell.make(item: item, icon: nil, metrics: metrics, style: style)
-        // Lay out inside a real (offscreen) window, like the panel does.
         let host = NSView(frame: NSRect(x: 0, y: 0, width: 600, height: 400))
         host.addSubview(cell)
         NSLayoutConstraint.activate([

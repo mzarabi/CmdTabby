@@ -89,7 +89,7 @@ final class SelectionPlateView: NSView {
     }
 
     private func updateColor() {
-        // No edge line. Light mode needs a heavier fill because the glass behind it is lighter.
+        // Light mode needs a heavier fill because the glass behind it is lighter.
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         CATransaction.begin()
         CATransaction.setDisableActions(true)

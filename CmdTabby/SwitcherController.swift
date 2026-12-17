@@ -94,7 +94,6 @@ final class SwitcherController {
         isOpen = false
         showTask?.cancel()
         panel.dismiss()
-        // Don't hold on to app icons and window handles until the next switch.
         windows = []
     }
 

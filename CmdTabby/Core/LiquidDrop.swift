@@ -41,7 +41,6 @@ public struct LiquidDrop: Equatable {
         let (back, front) = liquid.extent
         var upper: [CGPoint] = [], lower: [CGPoint] = []
         for i in 0...Self.samples {
-            // Closer together toward the ends, where the outline curves the most.
             let t = (1 - cos(CGFloat(i) / CGFloat(Self.samples) * .pi)) / 2
             let along = back + (front - back) * t
             let across = liquid.halfWidth(at: along)
@@ -107,13 +106,10 @@ public struct LiquidDrop: Equatable {
                            : CGSize(width: size.height / 2, height: size.width / 2)
             }
             let thickness = min(to.width, to.height)
-            // Progress of the pour, which is over before the animation is.
             let v = min(1, u / LiquidDrop.travel)
             let source = half(from.size), full = half(to.size)
             blend = 0.2 * thickness * ease(v, 0, 0.15) * (1 - ease(v, 0.78, 1))
 
-            // The old plate's water funnels out through the middle of its exit side, getting thinner faster than
-            // it gets shorter, and rounder as it goes.
             let drained = ease(v, 0.10, 0.70)
             let left = 1 - drained
             let remaining = CGSize(width: source.width * left, height: source.height * pow(left, 1.6))
@@ -123,9 +119,6 @@ public struct LiquidDrop: Equatable {
                                   radius: min(round, round + (radius - round) * left * left)))
             }
 
-            // The new one fills the opposite way: a drop at the middle of its entry side that grows longer first
-            // and taller after, so it never meets the icon as a wall. Once it's nearly full it sloshes against
-            // the far wall: longer and flatter, shorter and taller, less each time.
             let filled = ease(v, 0.22, 0.74)
             let settle = max(0, (u - 0.56) / 0.44)
             let slosh = 0.14 * sin(settle * 3 * .pi) * exp(-2.3 * settle) * (1 - ease(settle, 0.7, 1))
@@ -138,8 +131,6 @@ public struct LiquidDrop: Equatable {
                                   radius: min(round, round + (radius - round) * tall * tall)))
             }
 
-            // The stream between them, as thin going out as it is at the end. It leaves from the middle of the
-            // old plate's side, reaches across first, and lets go of the old plate once that's empty.
             let stream = 0.16 * thickness * ease(v, 0, 0.12) * (1 - ease(v, 0.62, 0.86))
             if stream > 0.5, length > 0.01 {
                 let mouth = length - full.width * 0.75
@@ -151,7 +142,6 @@ public struct LiquidDrop: Equatable {
                                   radius: stream, waist: 0.2 * ease(v, 0.25, 0.55)))
             }
 
-            // The last of the old water arriving sends a bump through the new glass.
             let wave = (u - 0.60) / 0.30
             if length > 0.01, wave > 0, wave < 1 {
                 ripple = Ripple(along: length + (wave - 0.5) * 2.2 * full.width, width: 0.2 * thickness,

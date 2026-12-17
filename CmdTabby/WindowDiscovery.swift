@@ -126,7 +126,6 @@ final class WindowDiscovery: @unchecked Sendable {
         for number in 0..<probeLimit {
             if wanted.isEmpty || Date() > deadline { break }
             guard let element = axElement(pid: pid, elementID: number) else { continue }
-            // Most numbers are dead or aren't windows; this is the cheapest way to rule them out.
             guard string(element, kAXSubroleAttribute) != nil else { continue }
             take(element)
         }
