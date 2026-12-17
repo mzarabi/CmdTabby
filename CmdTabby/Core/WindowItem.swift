@@ -11,9 +11,11 @@ public struct WindowItem: Hashable, Identifiable {
     public let isMinimized: Bool
     public let isAppHidden: Bool
     public let isPlaceholder: Bool
+    public let space: WindowSpace
 
     public init(id: UInt32, pid: Int32, appName: String, title: String, isMinimized: Bool,
-                isAppHidden: Bool = false, bundleID: String? = nil, isPlaceholder: Bool = false) {
+                isAppHidden: Bool = false, bundleID: String? = nil, isPlaceholder: Bool = false,
+                space: WindowSpace = .focused) {
         self.id = id
         self.pid = pid
         self.bundleID = bundleID
@@ -22,6 +24,7 @@ public struct WindowItem: Hashable, Identifiable {
         self.isMinimized = isMinimized
         self.isAppHidden = isAppHidden
         self.isPlaceholder = isPlaceholder
+        self.space = space
     }
 
     /// A copy with the given state changed. Used to keep the open panel in step with what the user just did.
@@ -29,6 +32,6 @@ public struct WindowItem: Hashable, Identifiable {
         WindowItem(id: id, pid: pid, appName: appName, title: title,
                    isMinimized: isMinimized ?? self.isMinimized,
                    isAppHidden: isAppHidden ?? self.isAppHidden,
-                   bundleID: bundleID, isPlaceholder: isPlaceholder)
+                   bundleID: bundleID, isPlaceholder: isPlaceholder, space: space)
     }
 }

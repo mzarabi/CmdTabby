@@ -31,6 +31,7 @@ enum PanelScreen: String, PreferenceOption {
 }
 
 extension SortOrder: PreferenceOption {}
+extension SpaceScope: PreferenceOption {}
 
 enum AppVisibility: String, PreferenceOption {
     case menuBar, menuBarAndDock, dock, hidden
@@ -88,6 +89,8 @@ final class Preferences {
     var sortOrder: SortOrder { didSet { defaults.set(sortOrder.rawValue, forKey: Keys.sortOrder) } }
     var includeMinimized: Bool { didSet { defaults.set(includeMinimized, forKey: Keys.includeMinimized) } }
     var includeHiddenApps: Bool { didSet { defaults.set(includeHiddenApps, forKey: Keys.includeHiddenApps) } }
+    var spaceScope: SpaceScope { didSet { defaults.set(spaceScope.rawValue, forKey: Keys.spaceScope) } }
+    var instantSpaceSwitch: Bool { didSet { defaults.set(instantSpaceSwitch, forKey: Keys.instantSpaceSwitch) } }
     /// Per-app "show in switcher" rules, by bundle ID. Apps without a rule behave as `.withWindows`.
     var appRules: [String: AppSwitchRule] {
         didSet { defaults.set(appRules.mapValues(\.rawValue), forKey: Keys.appRules) }
@@ -143,7 +146,7 @@ final class Preferences {
 
     var windowFilter: WindowFilter {
         WindowFilter(includeMinimized: includeMinimized, includeHiddenApps: includeHiddenApps,
-                     rules: appRules)
+                     spaceScope: spaceScope, rules: appRules)
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -152,6 +155,8 @@ final class Preferences {
         sortOrder = Self.option(defaults, Keys.sortOrder, default: .recent)
         includeMinimized = defaults.object(forKey: Keys.includeMinimized) as? Bool ?? true
         includeHiddenApps = defaults.object(forKey: Keys.includeHiddenApps) as? Bool ?? true
+        spaceScope = Self.loadSpaceScope(defaults)
+        instantSpaceSwitch = defaults.object(forKey: Keys.instantSpaceSwitch) as? Bool ?? false
         appRules = Self.loadRules(defaults)
         pinnedApps = defaults.stringArray(forKey: Keys.pinnedApps) ?? []
         iconSize = Self.option(defaults, Keys.iconSize, default: .medium)
@@ -216,6 +221,17 @@ final class Preferences {
         return rules
     }
 
+    /// Reads the saved scope. The old "include other Spaces" switch, if it was off, becomes `.visible` once.
+    private static func loadSpaceScope(_ defaults: UserDefaults) -> SpaceScope {
+        if let included = defaults.object(forKey: Keys.legacyIncludeOtherSpaces) as? Bool {
+            if !included && defaults.object(forKey: Keys.spaceScope) == nil {
+                defaults.set(SpaceScope.visible.rawValue, forKey: Keys.spaceScope)
+            }
+            defaults.removeObject(forKey: Keys.legacyIncludeOtherSpaces)
+        }
+        return option(defaults, Keys.spaceScope, default: .all)
+    }
+
     private static func option<T: RawRepresentable<String>>(_ defaults: UserDefaults, _ key: String, default value: T) -> T {
         defaults.string(forKey: key).flatMap(T.init(rawValue:)) ?? value
     }
@@ -225,6 +241,9 @@ final class Preferences {
         static let sortOrder = "sortOrder"
         static let includeMinimized = "includeMinimized"
         static let includeHiddenApps = "includeHiddenApps"
+        static let spaceScope = "spaceScope"
+        static let instantSpaceSwitch = "instantSpaceSwitch"
+        static let legacyIncludeOtherSpaces = "includeOtherSpaces"
         static let appRules = "appRules"
         static let pinnedApps = "pinnedApps"
         static let legacyExcludedApps = "excludedApps"

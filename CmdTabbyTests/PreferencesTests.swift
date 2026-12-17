@@ -7,6 +7,33 @@ private func item(minimized: Bool = false, hidden: Bool = false, bundle: String?
 }
 
 struct WindowFilterTests {
+    @Test(arguments: [
+        (SpaceScope.all, [WindowSpace.focused, .visible, .other]),
+        (.visible, [.focused, .visible]),
+        (.current, [.focused]),
+    ])
+    func spaceScopeLimitsWindows(scope: SpaceScope, expected: [WindowSpace]) {
+        let filter = WindowFilter(spaceScope: scope)
+        let accepted = WindowSpace.allCases.filter {
+            filter.acceptsSpace(WindowItem(id: 1, pid: 1, appName: "A", title: "", isMinimized: false, space: $0))
+        }
+        #expect(accepted == expected)
+    }
+
+    @Test func classifiesWhereAWindowIs() {
+        #expect(WindowSpace.of([1], visible: [1, 2], active: 1) == .focused)
+        #expect(WindowSpace.of([2], visible: [1, 2], active: 1) == .visible)
+        #expect(WindowSpace.of([3], visible: [1, 2], active: 1) == .other)
+        #expect(WindowSpace.of([1, 3], visible: [1, 2], active: 1) == .focused)
+        #expect(WindowSpace.of([], visible: [1], active: 1) == .focused)
+        #expect(WindowSpace.of([2], visible: [1, 2], active: nil) == .focused)
+    }
+
+    @Test func updatingKeepsTheSpace() {
+        let item = WindowItem(id: 1, pid: 1, appName: "A", title: "", isMinimized: false, space: .other)
+        #expect(item.updating(isMinimized: true).space == .other)
+    }
+
     @Test func acceptsEverythingByDefault() {
         let filter = WindowFilter()
         #expect(filter.accepts(item()))
@@ -50,6 +77,7 @@ struct PreferencesTests {
         #expect(prefs.iconSize == .medium)
         #expect(prefs.panelOpacity == 1)
         #expect(prefs.includeMinimized && prefs.includeHiddenApps && prefs.hideFromScreenSharing)
+        #expect(prefs.spaceScope == .all)
         #expect(prefs.appRules.isEmpty && prefs.pinnedApps.isEmpty)
         #expect(prefs.appVisibility == .menuBar)
     }
@@ -88,8 +116,38 @@ struct PreferencesTests {
     @Test func buildsWindowFilterFromPreferences() {
         let prefs = Preferences(defaults: makeDefaults())
         prefs.includeHiddenApps = false
+        prefs.spaceScope = .current
         prefs.appRules = ["com.x": .never]
-        #expect(prefs.windowFilter == WindowFilter(includeMinimized: true, includeHiddenApps: false, rules: ["com.x": .never]))
+        #expect(prefs.windowFilter == WindowFilter(includeMinimized: true, includeHiddenApps: false, spaceScope: .current,
+                                                    rules: ["com.x": .never]))
+    }
+
+    @Test(arguments: [(false, SpaceScope.visible), (true, .all)])
+    func migratesTheOldSpacesSwitch(included: Bool, expected: SpaceScope) {
+        let name = "CmdTabbyTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(included, forKey: "includeOtherSpaces")
+        #expect(Preferences(defaults: defaults).spaceScope == expected)
+        #expect(defaults.object(forKey: "includeOtherSpaces") == nil)
+        #expect(Preferences(defaults: defaults).spaceScope == expected)
+    }
+
+    @Test func spaceScopePersists() {
+        let name = "CmdTabbyTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        Preferences(defaults: defaults).spaceScope = .current
+        #expect(Preferences(defaults: defaults).spaceScope == .current)
+    }
+
+    @Test func instantSpaceSwitchIsOffByDefaultAndPersists() {
+        let name = "CmdTabbyTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(!Preferences(defaults: defaults).instantSpaceSwitch)
+        Preferences(defaults: defaults).instantSpaceSwitch = true
+        #expect(Preferences(defaults: defaults).instantSpaceSwitch)
     }
 
     @Test func migratesOldExcludedApps() {

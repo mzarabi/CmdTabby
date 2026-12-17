@@ -8,10 +8,12 @@ public struct Selection: Equatable {
     public init() {}
 
     /// ⌘Tab starts one past the focused window (`from`, which is 0 in recent order, so the previous
-    /// window); ⌘⇧Tab starts one before it (the last window in recent order).
-    public mutating func start(count: Int, reverse: Bool, from: Int = 0) {
+    /// window); ⌘⇧Tab starts one before it (the last window in recent order). With no focused window
+    /// (`from` is nil, e.g. on an empty desktop) it starts on the first or last window.
+    public mutating func start(count: Int, reverse: Bool, from: Int? = 0) {
         self.count = count
         guard count > 1 else { index = 0; return }
+        guard let from else { index = reverse ? count - 1 : 0; return }
         index = ((from + (reverse ? -1 : 1)) % count + count) % count
     }
 
