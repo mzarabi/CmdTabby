@@ -68,6 +68,10 @@ struct SwitcherSettingsView: View {
                     .labelsHidden()
                     .settingsMenu()
                 }
+                SettingsRow(.instantSpaceSwitch) {
+                    SettingsSwitch(isOn: $preferences.instantSpaceSwitch)
+                }
+                .settingsEnabled(preferences.spaceScope == .all)
             }
         }
     }

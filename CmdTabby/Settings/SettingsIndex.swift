@@ -84,6 +84,10 @@ extension SettingsItem {
     static let spaceScope = SettingsItem(
         tab: .switcher, section: "Spaces", title: "Show windows from",
         keywords: "all spaces visible spaces current space desktop fullscreen display")
+    static let instantSpaceSwitch = SettingsItem(
+        tab: .switcher, section: "Spaces", title: "Switch Spaces instantly",
+        subtitle: "Skips the slide animation. Uses private macOS features, so an update can break it.",
+        keywords: "animation slide fast desktop")
 
     static let theme = SettingsItem(
         tab: .appearance, section: "Look", title: "Theme",
@@ -138,7 +142,7 @@ extension SettingsItem {
     static let all: [SettingsItem] = [
         accessibility, launchAtLogin, appVisibility, hideFromScreenSharing,
         switchWindows, frontAppWindows, showDelay, selectOnHover, sortOrder, includeMinimized, includeHiddenApps,
-        spaceScope,
+        spaceScope, instantSpaceSwitch,
         theme, colorScheme, liquidSelection, liquidSpeed, cornerRadius, opacity,
         layout, iconSize, itemSpacing, position, screen,
         textSize, font, titleAlignment, labelPosition, ellipsisPosition, boldSelectedTitle, showStatusIcons,
