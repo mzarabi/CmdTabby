@@ -4,14 +4,9 @@ import ApplicationServices
 /// Window actions: raise, close, minimize, hide, quit.
 enum Activator {
     @MainActor
-    static func raise(_ w: LiveWindow, instantSpaceSwitch: Bool) {
+    static func raise(_ w: LiveWindow) {
         guard let ax = w.ax, let app = w.app else {
             open(w)
-            return
-        }
-        // Unminimizing or unhiding can change Space by itself, so those go the normal way.
-        if instantSpaceSwitch, !w.item.isMinimized, !app.isHidden,
-           SpaceSwipe.jump(toWindow: w.item.id, completion: { focus(w, ax: ax, app: app) }) {
             return
         }
         focus(w, ax: ax, app: app)

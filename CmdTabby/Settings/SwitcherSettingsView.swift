@@ -70,13 +70,6 @@ struct SwitcherSettingsView: View {
                     .labelsHidden()
                     .settingsMenu()
                 }
-                SettingsRow(
-                    title: "Switch Spaces instantly",
-                    subtitle: "Skips the slide animation."
-                ) {
-                    SettingsSwitch(isOn: $preferences.instantSpaceSwitch)
-                }
-                .settingsEnabled(preferences.spaceScope == .all)
             }
         }
     }

@@ -84,7 +84,7 @@ final class SwitcherController {
         guard isOpen else { return }
         if windows.indices.contains(selection.index) {
             let target = windows[selection.index]
-            Activator.raise(target, instantSpaceSwitch: preferences.instantSpaceSwitch)
+            Activator.raise(target)
             if !target.item.isPlaceholder { catalog.didActivate(target.item.id) }
         }
         close()
