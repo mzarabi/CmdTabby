@@ -30,7 +30,7 @@ hold ⌘, use the mouse   →  hover to select a window, click to switch to it
 The system switcher shows one icon per app. CmdTabby shows one entry per window, so two Safari windows or three terminals are separate stops, each with its title underneath.
 
 **Every Space.**
-Windows on other desktops and fullscreen apps are listed too, and choosing one takes you to its Space. You choose how far it looks: *All Spaces*, *Visible Spaces* (the one showing on each display) or *Current Space*.
+Windows on other desktops and fullscreen apps are listed too, and choosing one takes you to its Space. You choose how far it looks: *All Spaces*, *Visible Spaces* (the one showing on each display) or *Current Space*. Tired of the slide animation? Turn on *Switch Spaces instantly*, built on the technique from [InstantSpaceSwitcher](https://github.com/jurplel/InstantSpaceSwitcher).
 
 **Quick when you're quick.**
 A fast tap switches straight away and the panel never appears. Hold the modifiers past the show delay and it fades in. The delay is yours to set.
@@ -66,7 +66,7 @@ Built in Swift and AppKit for macOS 26. CmdTabby makes no network connections an
 | Page | What's in it |
 | --- | --- |
 | **General** | Accessibility status, launch at login, where CmdTabby lives (menu bar, Dock, both or neither), and hiding from screen sharing. |
-| **Switcher** | The two shortcuts, show delay, hover to select, sort order, which Spaces to list, and whether minimized and hidden-app windows are included. |
+| **Switcher** | The two shortcuts, show delay, hover to select, sort order, which Spaces to list, instant Space switching, and whether minimized and hidden-app windows are included. |
 | **Appearance** | Theme, light or dark, liquid animation and its speed, corner radius, opacity, layout, icon size, spacing, position, screen, and labels, with a live preview. |
 | **Apps** | Per-app *Always / With windows / Never* rules and pinned apps. |
 
@@ -123,6 +123,7 @@ CmdTabby/
   WindowCatalog.swift        finds and orders windows
   WindowDiscovery.swift      finds windows on other Spaces
   Activator.swift            raise, close, minimize, hide and quit
+  SpaceSwipe.swift           switches Spaces without the slide animation
   PrivateAPIs.swift          the private macOS APIs used for Spaces
   Preferences.swift          stored settings and general option types
   AppearanceOptions.swift    option types for the Appearance page
