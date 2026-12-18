@@ -28,7 +28,7 @@ struct AppearanceSettingsView: View {
 
     private var resetSection: some View {
         SettingsSection {
-            SettingsRow(title: "Reset appearance", subtitle: "Puts look, layout and text back to the defaults.") {
+            SettingsRow(.resetAppearance) {
                 Button("Reset") { preferences.resetAppearance() }
             }
         }
@@ -36,25 +36,25 @@ struct AppearanceSettingsView: View {
 
     private var lookSection: some View {
         SettingsSection(title: "Look") {
-            SettingsRow(title: "Theme", subtitle: "What the panel is made of.") {
+            SettingsRow(.theme) {
                 segmented($preferences.panelTheme)
             }
-            SettingsRow(title: "Appearance", subtitle: "Light or dark, regardless of macOS.") {
+            SettingsRow(.colorScheme) {
                 segmented($preferences.colorScheme)
             }
-            SettingsRow(title: "Liquid animation", subtitle: "The glass flows to the next app like water. Off, it slides.") {
+            SettingsRow(.liquidSelection) {
                 SettingsSwitch(isOn: $preferences.liquidSelection)
             }
-            SettingsRow(title: "Liquid speed", subtitle: "How fast the water pours.") {
+            SettingsRow(.liquidSpeed) {
                 segmented($preferences.liquidSpeed)
             }
             .settingsEnabled(preferences.liquidSelection)
-            SettingsRow(title: "Corner radius") {
+            SettingsRow(.cornerRadius) {
                 SettingsSlider(value: $preferences.cornerRadius, range: Preferences.cornerRadiusRange, step: 1) {
                     Text("\(Int(preferences.cornerRadius)) pt")
                 }
             }
-            SettingsRow(title: "Opacity", subtitle: "Make the panel more see-through.") {
+            SettingsRow(.opacity) {
                 SettingsSlider(value: $preferences.panelOpacity, range: Preferences.opacityRange, step: 0.05) {
                     Text(preferences.panelOpacity, format: .percent.precision(.fractionLength(0)))
                 }
@@ -64,21 +64,21 @@ struct AppearanceSettingsView: View {
 
     private var layoutSection: some View {
         SettingsSection(title: "Layout") {
-            SettingsRow(title: "Layout", subtitle: "A strip of big icons, or one window per row.") {
+            SettingsRow(.layout) {
                 segmented($preferences.layoutStyle)
             }
-            SettingsRow(title: "Icon size") {
+            SettingsRow(.iconSize) {
                 segmented($preferences.iconSize)
             }
-            SettingsRow(title: "Item spacing") {
+            SettingsRow(.itemSpacing) {
                 SettingsSlider(value: $preferences.itemSpacing, range: Preferences.itemSpacingRange, step: 1) {
                     Text("\(Int(preferences.itemSpacing)) pt")
                 }
             }
-            SettingsRow(title: "Position") {
+            SettingsRow(.position) {
                 segmented($preferences.panelPosition)
             }
-            SettingsRow(title: "Screen") {
+            SettingsRow(.screen) {
                 menu($preferences.panelScreen)
             }
         }
@@ -86,33 +86,33 @@ struct AppearanceSettingsView: View {
 
     private var textSection: some View {
         SettingsSection(title: "Labels") {
-            SettingsRow(title: "Text size") {
+            SettingsRow(.textSize) {
                 segmented($preferences.textSize)
             }
-            SettingsRow(title: "Font") {
+            SettingsRow(.font) {
                 menu($preferences.fontDesign)
             }
-            SettingsRow(title: "Title alignment", subtitle: "Where names and titles sit under each icon in the strip.") {
+            SettingsRow(.titleAlignment) {
                 segmented($preferences.titleAlignment)
             }
             .settingsEnabled(preferences.layoutStyle == .strip)
-            SettingsRow(title: "Label position", subtitle: "Show names and titles above or below each icon in the strip.") {
+            SettingsRow(.labelPosition) {
                 segmented($preferences.labelPosition)
             }
             .settingsEnabled(preferences.layoutStyle == .strip)
-            SettingsRow(title: "Ellipsis position", subtitle: "Which part of a long title is shortened with an ellipsis.") {
+            SettingsRow(.ellipsisPosition) {
                 segmented($preferences.ellipsisPosition)
             }
-            SettingsRow(title: "Bold selected title", subtitle: "Make the highlighted item's title bold.") {
+            SettingsRow(.boldSelectedTitle) {
                 SettingsSwitch(isOn: $preferences.boldSelectedTitle)
             }
-            SettingsRow(title: "Show status icons", subtitle: "Mark hidden and minimized windows with a small glyph before the title.") {
+            SettingsRow(.showStatusIcons) {
                 SettingsSwitch(isOn: $preferences.showStatusIcons)
             }
-            SettingsRow(title: "Show app names") {
+            SettingsRow(.showAppNames) {
                 SettingsSwitch(isOn: $preferences.showAppNames)
             }
-            SettingsRow(title: "Show window titles", subtitle: "Tells apart several windows of the same app.") {
+            SettingsRow(.showWindowTitles) {
                 SettingsSwitch(isOn: $preferences.showWindowTitles)
             }
         }
