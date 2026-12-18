@@ -16,7 +16,7 @@ struct GeneralSettingsView: View {
         SettingsPage {
             SettingsSection(title: "Permission") {
                 SettingsRow(
-                    title: "Accessibility",
+                    .accessibility,
                     subtitle: hasAccess
                         ? "Granted. CmdTabby is replacing ⌘Tab."
                         : "Needed to read windows and replace ⌘Tab. Until it's granted, the system switcher stays."
@@ -30,12 +30,12 @@ struct GeneralSettingsView: View {
             }
 
             SettingsSection(title: "Startup") {
-                SettingsRow(title: "Launch at login", subtitle: loginItemError) {
+                SettingsRow(.launchAtLogin, subtitle: loginItemError) {
                     SettingsSwitch(isOn: $launchAtLogin)
                         .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
                 }
                 SettingsRow(
-                    title: "Show CmdTabby in",
+                    .appVisibility,
                     subtitle: preferences.appVisibility == .hidden
                         ? "To get back to Settings, open CmdTabby again from Finder or Spotlight."
                         : nil
@@ -49,10 +49,7 @@ struct GeneralSettingsView: View {
             }
 
             SettingsSection(title: "Privacy") {
-                SettingsRow(
-                    title: "Hide from screen sharing",
-                    subtitle: "Keeps the switcher out of screenshots, recordings and shared screens."
-                ) {
+                SettingsRow(.hideFromScreenSharing) {
                     SettingsSwitch(isOn: $preferences.hideFromScreenSharing)
                 }
             }

@@ -18,33 +18,65 @@ struct SettingsPage<Content: View>: View {
 struct SettingsSection<Content: View>: View {
     var title: String?
     @ViewBuilder var content: Content
+    @Environment(\.settingsQuery) private var query
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let title {
-                Text(title)
-                    .font(.headline)
-                    .padding(.horizontal, 4)
-            }
-            VStack(spacing: 0) {
-                Group(subviews: content) { subviews in
-                    ForEach(Array(subviews.enumerated()), id: \.offset) { index, subview in
-                        if index > 0 { Divider().padding(.leading, 14) }
-                        subview
+        Group(subviews: content) { subviews in
+            let visible = subviews.filter { rowIsVisible($0) }
+            if !visible.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    if let title {
+                        Text(title)
+                            .font(.headline)
+                            .padding(.horizontal, 4)
                     }
+                    VStack(spacing: 0) {
+                        ForEach(Array(visible.enumerated()), id: \.offset) { index, subview in
+                            if index > 0 { Divider().padding(.leading, 14) }
+                            subview
+                        }
+                    }
+                    .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
                 }
             }
-            .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
         }
+    }
+
+    private func rowIsVisible(_ subview: Subview) -> Bool {
+        let text = query.trimmingCharacters(in: .whitespaces)
+        if text.isEmpty || SettingsSearch.matches(text, in: [title ?? ""]) { return true }
+        return subview.containerValues.settingsItem?.matches(text) ?? false
     }
 }
 
 struct SettingsRow<Control: View>: View {
+    let item: SettingsItem?
     let title: String
     var subtitle: String?
     /// `.top` keeps the control from moving when the subtitle's line count changes.
     var controlAlignment: VerticalAlignment = .center
     @ViewBuilder var control: Control
+
+    init(
+        _ item: SettingsItem,
+        subtitle: String? = nil,
+        controlAlignment: VerticalAlignment = .center,
+        @ViewBuilder control: () -> Control
+    ) {
+        assert(SettingsItem.all.contains(item), "Add \(item.title) to SettingsItem.all")
+        self.item = item
+        self.title = item.title
+        self.subtitle = subtitle ?? item.subtitle
+        self.controlAlignment = controlAlignment
+        self.control = control()
+    }
+
+    init(title: String, subtitle: String? = nil, @ViewBuilder control: () -> Control) {
+        self.item = nil
+        self.title = title
+        self.subtitle = subtitle
+        self.control = control()
+    }
 
     var body: some View {
         HStack(alignment: controlAlignment, spacing: 12) {
@@ -63,6 +95,7 @@ struct SettingsRow<Control: View>: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .containerValue(\.settingsItem, item)
     }
 }
 

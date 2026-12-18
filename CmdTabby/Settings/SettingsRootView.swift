@@ -37,20 +37,16 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
 
     var keywords: String {
         switch self {
-        case .general: "permission accessibility access launch login startup dock menu bar show visibility privacy screen sharing recording screenshots"
-        case .switcher:
-            """
-            shortcut keybind keybinding hotkey rebind change key delay tap hold show minimized hidden windows \
-            shortcuts keys tab close minimize quit hide spaces desktop fullscreen mouse hover click pointer
-            """
-        case .appearance:
-            """
-            theme glass frosted solid dark light color accent selection corner radius opacity transparent \
-            layout list strip grid icon size spacing wrap position top bottom center screen display pointer \
-            primary text font names titles preview reset
-            """
+        case .general, .switcher, .appearance: ""
         case .apps: "apps rules pinned pin always never show hide exclude ignore skip add app order"
         case .about: "version github source code license mit issue bug report feedback"
+        }
+    }
+
+    var filtersRows: Bool {
+        switch self {
+        case .general, .switcher, .appearance: true
+        case .apps, .about: false
         }
     }
 
@@ -75,11 +71,16 @@ struct SettingsRootView: View {
     @State private var query = ""
 
     private var matches: [[SettingsTab]] {
-        let text = query.trimmingCharacters(in: .whitespaces).lowercased()
+        let text = query.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else { return SettingsTab.groups }
         return SettingsTab.groups
-            .map { $0.filter { ($0.title + " " + $0.keywords).lowercased().contains(text) } }
+            .map { $0.filter { $0.matches(text) } }
             .filter { !$0.isEmpty }
+    }
+
+    private func pageQuery(for tab: SettingsTab) -> String {
+        let text = query.trimmingCharacters(in: .whitespaces)
+        return tab.filtersRows && !tab.titleMatches(text) ? text : ""
     }
 
     var body: some View {
@@ -99,6 +100,7 @@ struct SettingsRootView: View {
             .navigationSplitViewColumnWidth(min: 200, ideal: 200, max: 200)
         } detail: {
             detail
+                .environment(\.settingsQuery, pageQuery(for: navigation.selection))
         }
         .navigationTitle(navigation.selection.title)
         .onChange(of: query) { _, _ in
