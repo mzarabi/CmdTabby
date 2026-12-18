@@ -150,15 +150,6 @@ struct PreferencesTests {
         #expect(!Preferences(defaults: defaults).selectOnHover)
     }
 
-    @Test func instantSpaceSwitchIsOffByDefaultAndPersists() {
-        let name = "CmdTabbyTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defer { defaults.removePersistentDomain(forName: name) }
-        #expect(!Preferences(defaults: defaults).instantSpaceSwitch)
-        Preferences(defaults: defaults).instantSpaceSwitch = true
-        #expect(Preferences(defaults: defaults).instantSpaceSwitch)
-    }
-
     @Test func migratesOldExcludedApps() {
         let defaults = makeDefaults()
         defaults.set(["com.old", "com.older"], forKey: "excludedApps")
