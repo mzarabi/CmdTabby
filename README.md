@@ -52,12 +52,14 @@ Built in Swift and AppKit for macOS 26. CmdTabby makes no network connections an
 
 ## Get started
 
-1. **Install.** Build from source; you need Xcode 26 and XcodeGen:
+1. **Install** with Homebrew:
    ```sh
-   brew install xcodegen
-   git clone https://github.com/mzarabi/CmdTabby.git && cd CmdTabby
-   make install          # builds a Release copy into /Applications and launches it
+   brew install --cask mzarabi/tap/cmdtabby
+   open -a CmdTabby
    ```
+   Needs macOS 26+ and [Homebrew](https://brew.sh). Update with `brew upgrade --cask`. If you built CmdTabby from source before, delete `/Applications/CmdTabby.app` first.
+
+   CmdTabby is signed with a self-signed certificate and is **not notarized by Apple**, so Apple has not checked it for malware. Installing clears the macOS quarantine flag so it can open. Install it only if you trust the source.
 2. **Grant Accessibility** when asked. Until you do, the system ⌘Tab keeps working, so you're never locked out.
 3. **Try it.** Press ⌘⇥. Open Settings from the menu bar icon (⌘, in its menu) to make it yours.
 
@@ -104,6 +106,7 @@ make test       # generate the project and run unit tests
 make lint       # SwiftLint, strict (brew install swiftlint)
 make run        # build and launch
 make install    # Release build into /Applications, then launch it
+make release    # publish a GitHub release and update the Homebrew cask
 make generate   # just regenerate CmdTabby.xcodeproj from project.yml
 ```
 
