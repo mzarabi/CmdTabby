@@ -7,9 +7,9 @@ export DEVELOPER_DIR ?= /Applications/Xcode.app/Contents/Developer
 SIGN_IDENTITY ?= -
 -include Local.mk
 
-XCB = xcodebuild -scheme CmdTabby -destination 'platform=macOS' -derivedDataPath build \
+XCB = xcodebuild -scheme CmdTabby -destination 'platform=macOS' -derivedDataPath build.noindex \
 	CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$(SIGN_IDENTITY)"
-APP = build/Build/Products/Debug/CmdTabby.app
+APP = build.noindex/Build/Products/Debug/CmdTabby.app
 
 # Run xcodebuild, show only the lines matching $(2), and exit with xcodebuild's own status so a
 # failed build stops make (a plain pipe into grep would hide the failure).
@@ -43,7 +43,7 @@ install: generate
 	@osascript -e 'quit app "CmdTabby"' 2>/dev/null || true
 	@while pgrep -xq CmdTabby; do sleep 0.2; done
 	@rm -rf /Applications/CmdTabby.app
-	@ditto build/Build/Products/Release/CmdTabby.app /Applications/CmdTabby.app
+	@ditto build.noindex/Build/Products/Release/CmdTabby.app /Applications/CmdTabby.app
 	@echo "Installed to /Applications/CmdTabby.app"
 	@open /Applications/CmdTabby.app
 
@@ -52,4 +52,4 @@ release: generate
 	@SIGN_IDENTITY="$(SIGN_IDENTITY)" scripts/release.sh CmdTabby "arm64 x86_64"
 
 clean:
-	rm -rf build CmdTabby.xcodeproj
+	rm -rf build.noindex CmdTabby.xcodeproj
