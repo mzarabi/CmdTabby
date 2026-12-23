@@ -30,6 +30,21 @@ extension Shortcut.Modifiers {
     }
 }
 
+/// LeadKey can use Right ⌘ as its leader key. Holding it opens a search where Tab moves through
+/// the results, so CmdTabby leaves Right ⌘ alone while that is the case.
+enum LeadKeyLeader {
+    private static let rightCommand: UInt64 = 0x10, leftCommand: UInt64 = 0x08
+    private static let defaults = UserDefaults(suiteName: "dev.zarabi.LeadKey")
+
+    /// True when the device-level flags have Right ⌘ down and Left ⌘ up.
+    static func isRightCommandOnly(rawFlags: UInt64) -> Bool {
+        rawFlags & rightCommand != 0 && rawFlags & leftCommand == 0
+    }
+
+    /// Read when Right ⌘ is held with no switcher open, not for every key.
+    static var isRightCommand: Bool { defaults?.string(forKey: "modifierKey") == "rightCommand" }
+}
+
 /// CGEvent tap on its own thread. It swallows the switcher shortcuts (and the keys that act on
 /// the selection while the switcher is open) so the system switcher never appears, and turns
 /// them into `SwitcherCommand`s delivered on the main queue.
@@ -145,6 +160,12 @@ final class HotkeyTap: @unchecked Sendable {
     }
 
     private func handleKey(event: CGEvent, isDown: Bool) -> Unmanaged<CGEvent>? {
+        // Right ⌘ belongs to LeadKey when it is the leader, unless a switcher is already open.
+        if LeadKeyLeader.isRightCommandOnly(rawFlags: event.flags.rawValue),
+           activeModifiers.withLock({ $0 == nil }),
+           LeadKeyLeader.isRightCommand {
+            return Unmanaged.passUnretained(event)
+        }
         let code = event.getIntegerValueField(.keyboardEventKeycode)
         let flags = Shortcut.Modifiers(event.flags)
         let reverse = flags.contains(.shift)

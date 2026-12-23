@@ -25,6 +25,13 @@ struct ShortcutTests {
         #expect(!s.matches(keyCode: 50, modifiers: [.command]))
     }
 
+    @Test func tellsRightCommandFromLeft() {
+        #expect(LeadKeyLeader.isRightCommandOnly(rawFlags: 0x10 | 0x100000))
+        #expect(!LeadKeyLeader.isRightCommandOnly(rawFlags: 0x08 | 0x100000))
+        #expect(!LeadKeyLeader.isRightCommandOnly(rawFlags: 0x18 | 0x100000))
+        #expect(!LeadKeyLeader.isRightCommandOnly(rawFlags: 0))
+    }
+
     @Test func staysHeldWhileAllModifiersDown() {
         let s = Shortcut(keyCode: 48, modifiers: [.option, .command], keyLabel: "⇥")
         #expect(s.isHeld(by: [.option, .command, .shift]))
