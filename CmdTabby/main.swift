@@ -10,6 +10,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Only exists while Settings is open: its SwiftUI views are too heavy to keep around in a background app.
     private var settings: SettingsWindowController?
     private var tap: HotkeyTap!
+    private let windows = WindowController()
+    private let pointerDrag = PointerDragController()
+    private let windowHotkeys = WindowAction.allCases.enumerated().map { ($1, GlobalHotkey(id: UInt32($0 + 1))) }
+    private var wasTrusted = false
     private var permissionTimer: Timer?
     private var permissionObserver: NSObjectProtocol?
     private var settingsOpen = false
@@ -23,7 +27,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tap = HotkeyTap { [controller] cmd in controller.handle(cmd) }
         controller.onClickCommit = { [weak self] in self?.tap.endSession() }
         preferences.onShortcutsChange = { [weak self] in self?.pushShortcuts() }
+        preferences.onPointerDragChange = { [weak self] in self?.applyPointerDrag() }
+        for (action, hotkey) in windowHotkeys {
+            hotkey.onPress = { [weak self] in
+                guard let self else { return }
+                windows.perform(action, repeats: preferences.windowsRepeatAction)
+            }
+        }
         pushShortcuts()
+        applyPointerDrag()
         startWhenTrusted()
     }
 
@@ -38,6 +50,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let recording = preferences.isRecordingShortcut
         tap.update(next: recording ? nil : preferences.switchShortcut,
                    appWindows: recording ? nil : preferences.appWindowsShortcut)
+        applyWindowHotkeys()
+    }
+
+    private func applyWindowHotkeys() {
+        let snaps = !preferences.isRecordingShortcut && preferences.windowsEnabled && AXIsProcessTrusted()
+        for (action, hotkey) in windowHotkeys {
+            hotkey.register(snaps ? preferences[windowShortcut: action] : nil)
+        }
+    }
+
+    private func applyPointerDrag() {
+        let allowed = preferences.pointerDragEnabled && AXIsProcessTrusted()
+        pointerDrag.apply(allowed ? preferences.pointerDragConfiguration : nil)
     }
 
     @objc private func showSettings() {
@@ -161,6 +186,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func syncTapWithPermission() {
         let trusted = AXIsProcessTrusted()
+        if trusted != wasTrusted {
+            wasTrusted = trusted
+            applyWindowHotkeys()
+            applyPointerDrag()
+        }
         if trusted && !tap.isRunning {
             tap.start()
             statusLine.title = tap.isRunning ? "Active" : "Could not start event tap"

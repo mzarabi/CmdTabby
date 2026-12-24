@@ -62,6 +62,8 @@ final class Preferences {
     @ObservationIgnored var onAppVisibilityChange: () -> Void = {}
     /// Called after either shortcut changes or recording starts/stops, so the event tap can pick up the new bindings.
     @ObservationIgnored var onShortcutsChange: () -> Void = {}
+    /// Called after a move/resize setting changes, so the pointer tap can be restarted or stopped.
+    @ObservationIgnored var onPointerDragChange: () -> Void = {}
 
     var switchShortcut: Shortcut {
         didSet {
@@ -78,6 +80,8 @@ final class Preferences {
     /// True while a shortcut field is waiting for a key press. The switcher is turned off meanwhile,
     /// so pressing the current shortcut doesn't open it.
     var isRecordingShortcut = false { didSet { onShortcutsChange() } }
+    /// The window shortcut field that's waiting for keys, so only one records at a time. Not saved.
+    var activeHotkeyRecorder: UUID?
 
     var showDelay: Double {
         didSet {
@@ -145,6 +149,63 @@ final class Preferences {
         }
     }
 
+    var windowsEnabled: Bool { didSet { defaults.set(windowsEnabled, forKey: Keys.windowsEnabled); onShortcutsChange() } }
+    var windowsRepeatAction: RepeatAction {
+        didSet { defaults.set(windowsRepeatAction.rawValue, forKey: Keys.windowsRepeatAction) }
+    }
+    private var windowShortcuts: [String: HotkeyShortcut] {
+        didSet {
+            defaults.set(try? JSONEncoder().encode(windowShortcuts), forKey: Keys.windowShortcuts)
+            onShortcutsChange()
+        }
+    }
+
+    subscript(windowShortcut action: WindowAction) -> HotkeyShortcut {
+        get { windowShortcuts[action.rawValue] ?? action.defaultShortcut }
+        set { windowShortcuts[action.rawValue] = newValue }
+    }
+
+    /// Whether giving an action `candidate` in place of `current` would clash with another one.
+    /// Works by keys, not labels, and still sees a clash that's already saved.
+    func isWindowShortcutTaken(_ candidate: HotkeyShortcut, replacing current: HotkeyShortcut) -> Bool {
+        func same(_ a: HotkeyShortcut, _ b: HotkeyShortcut) -> Bool { a.keyCode == b.keyCode && a.modifiers == b.modifiers }
+        let users = WindowAction.allCases.filter { same(self[windowShortcut: $0], candidate) }.count
+        return users > (same(candidate, current) ? 1 : 0)
+    }
+
+    var pointerDragEnabled: Bool {
+        didSet { defaults.set(pointerDragEnabled, forKey: Keys.pointerDragEnabled); onPointerDragChange() }
+    }
+    private(set) var pointerMoveModifiers: Set<DragModifier> {
+        didSet {
+            defaults.set(pointerMoveModifiers.map(\.rawValue).sorted(), forKey: Keys.pointerMoveModifiers)
+            onPointerDragChange()
+        }
+    }
+    private(set) var pointerResizeModifiers: Set<DragModifier> {
+        didSet {
+            defaults.set(pointerResizeModifiers.map(\.rawValue).sorted(), forKey: Keys.pointerResizeModifiers)
+            onPointerDragChange()
+        }
+    }
+    var pointerResizeMode: ResizeMode {
+        didSet { defaults.set(pointerResizeMode.rawValue, forKey: Keys.pointerResizeMode); onPointerDragChange() }
+    }
+
+    var pointerDragConfiguration: PointerDragConfiguration {
+        PointerDragConfiguration(
+            move: pointerMoveModifiers, resize: pointerResizeModifiers, resizeMode: pointerResizeMode)
+    }
+
+    /// Adds or removes a key for moving or resizing. Refused if it would leave no keys, or make the two alike.
+    func toggle(_ modifier: DragModifier, for mode: DragMode) {
+        let current = mode == .move ? pointerMoveModifiers : pointerResizeModifiers
+        let other = mode == .move ? pointerResizeModifiers : pointerMoveModifiers
+        let changed = current.symmetricDifference([modifier])
+        guard !changed.isEmpty, changed != other else { return }
+        if mode == .move { pointerMoveModifiers = changed } else { pointerResizeModifiers = changed }
+    }
+
     var windowFilter: WindowFilter {
         WindowFilter(includeMinimized: includeMinimized, includeHiddenApps: includeHiddenApps,
                      spaceScope: spaceScope, rules: appRules)
@@ -183,6 +244,14 @@ final class Preferences {
         panelScreen = Self.option(defaults, Keys.panelScreen, default: .mouse)
         hideFromScreenSharing = defaults.object(forKey: Keys.hideFromScreenSharing) as? Bool ?? true
         appVisibility = Self.option(defaults, Keys.appVisibility, default: .menuBar)
+        windowsEnabled = defaults.bool(forKey: Keys.windowsEnabled)
+        windowsRepeatAction = Self.option(defaults, Keys.windowsRepeatAction, default: .nothing)
+        windowShortcuts = defaults.data(forKey: Keys.windowShortcuts)
+            .flatMap { try? JSONDecoder().decode([String: HotkeyShortcut].self, from: $0) } ?? [:]
+        pointerDragEnabled = defaults.bool(forKey: Keys.pointerDragEnabled)
+        pointerMoveModifiers = Self.modifiers(defaults, Keys.pointerMoveModifiers, default: [.command, .shift])
+        pointerResizeModifiers = Self.modifiers(defaults, Keys.pointerResizeModifiers, default: [.option, .shift])
+        pointerResizeMode = Self.option(defaults, Keys.pointerResizeMode, default: .classic)
         switchShortcut = defaults.string(forKey: Keys.switchShortcut).flatMap(Shortcut.init(encoded:)) ?? .defaultSwitch
         appWindowsShortcut = defaults.string(forKey: Keys.appWindowsShortcut).flatMap(Shortcut.init(encoded:))
             ?? .defaultAppWindows
@@ -238,6 +307,11 @@ final class Preferences {
         defaults.string(forKey: key).flatMap(T.init(rawValue:)) ?? value
     }
 
+    private static func modifiers(_ defaults: UserDefaults, _ key: String, default value: Set<DragModifier>) -> Set<DragModifier> {
+        let saved = Set(defaults.stringArray(forKey: key)?.compactMap(DragModifier.init(rawValue:)) ?? [])
+        return saved.isEmpty ? value : saved
+    }
+
     private enum Keys {
         static let showDelay = "showDelay"
         static let sortOrder = "sortOrder"
@@ -274,6 +348,13 @@ final class Preferences {
         static let appVisibility = "appVisibility"
         static let switchShortcut = "switchShortcut"
         static let appWindowsShortcut = "appWindowsShortcut"
+        static let windowsEnabled = "windowsEnabled"
+        static let windowsRepeatAction = "windowsRepeatAction"
+        static let windowShortcuts = "windowShortcuts"
+        static let pointerDragEnabled = "pointerDragEnabled"
+        static let pointerMoveModifiers = "pointerMoveModifiers"
+        static let pointerResizeModifiers = "pointerResizeModifiers"
+        static let pointerResizeMode = "pointerResizeMode"
     }
 }
 

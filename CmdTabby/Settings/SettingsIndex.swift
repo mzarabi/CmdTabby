@@ -89,6 +89,28 @@ extension SettingsItem {
         subtitle: "Skips the slide animation. Uses private macOS features, so an update can break it.",
         keywords: "animation slide fast desktop")
 
+    static let windowsEnabled = SettingsItem(
+        tab: .windows, section: "Snapping", title: "Move windows with shortcuts",
+        subtitle: "Halves, quarters and more for the window you're using.", keywords: "snap tile resize arrange")
+    static let windowsRepeatAction = SettingsItem(
+        tab: .windows, section: "Snapping", title: "Press again to",
+        subtitle: "What pressing a half or quarter a second time does.",
+        keywords: "repeat cycle sizes thirds quarters width display")
+    static let pointerDrag = SettingsItem(
+        tab: .windows, section: "Move and resize", title: "Move and resize with modifiers",
+        subtitle: "Hold the keys and move the pointer over a window.", keywords: "drag mouse trackpad")
+    static let pointerMove = SettingsItem(
+        tab: .windows, section: "Move and resize", title: "Move", keywords: "drag modifiers keys")
+    static let pointerResize = SettingsItem(
+        tab: .windows, section: "Move and resize", title: "Resize", keywords: "drag modifiers keys size")
+    static let pointerResizeMode = SettingsItem(
+        tab: .windows, section: "Move and resize", title: "Resize from", keywords: "corner classic closest mode")
+    static func windowShortcut(_ action: WindowAction) -> SettingsItem {
+        SettingsItem(
+            tab: .windows, section: "Shortcuts", title: action.title,
+            keywords: "window hotkey keyboard snap tile")
+    }
+
     static let theme = SettingsItem(
         tab: .appearance, section: "Look", title: "Theme",
         subtitle: "What the panel is made of.", keywords: "glass frosted solid")
@@ -143,9 +165,10 @@ extension SettingsItem {
         accessibility, launchAtLogin, appVisibility, hideFromScreenSharing,
         switchWindows, frontAppWindows, showDelay, selectOnHover, sortOrder, includeMinimized, includeHiddenApps,
         spaceScope, instantSpaceSwitch,
+        windowsEnabled, windowsRepeatAction, pointerDrag, pointerMove, pointerResize, pointerResizeMode,
         theme, colorScheme, liquidSelection, liquidSpeed, cornerRadius, opacity,
         layout, iconSize, itemSpacing, position, screen,
         textSize, font, titleAlignment, labelPosition, ellipsisPosition, boldSelectedTitle, showStatusIcons,
         showAppNames, showWindowTitles, resetAppearance,
-    ]
+    ] + WindowAction.allCases.map { windowShortcut($0) }
 }

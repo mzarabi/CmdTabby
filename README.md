@@ -38,6 +38,9 @@ A fast tap switches straight away and the panel never appears. Hold the modifier
 **Act without leaving.**
 While the switcher is open, **W** closes the selected window, **M** minimizes it, **H** hides its app and **Q** quits it. Arrow keys move the selection and **Esc** cancels.
 
+**Put windows where you want them.**
+Turn on *Move windows with shortcuts* in Settings › Windows to snap the front window to halves, quarters, the middle or the whole screen, or send it to another display, with shortcuts you can change. Press a half again to cycle its size. Hold ⌘⇧ and move the pointer to drag any window, or ⌥⇧ to resize it, without aiming for the title bar. Both are off until you turn them on.
+
 **Liquid Glass, and your look.**
 The default theme is clear Liquid Glass with a soft frosted plate behind the selected icon that pours like liquid to the next one as you move (set the speed, or turn it off). Prefer something calmer? Pick Frosted or Solid, force light or dark, and tune corner radius and opacity.
 
