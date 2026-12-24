@@ -174,7 +174,7 @@ final class WindowCatalog {
         for bundleID in filter.alwaysShown where !withWindows.contains(bundleID) {
             let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
             let url = running?.bundleURL ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
-            guard running != nil || url != nil else { continue } // no longer installed
+            guard running != nil || url != nil else { continue }
             let name = running?.localizedName ?? url.map { FileManager.default.displayName(atPath: $0.path) } ?? bundleID
             let item = WindowItem(
                 id: nextID, pid: running?.processIdentifier ?? 0, appName: name.replacingOccurrences(of: ".app", with: ""),
