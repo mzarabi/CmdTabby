@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var tap: HotkeyTap!
     private let windows = WindowController()
     private let pointerDrag = PointerDragController()
+    private lazy var dragSnap = SnapDragController(windows: windows)
     private let windowHotkeys = WindowAction.allCases.enumerated().map { ($1, GlobalHotkey(id: UInt32($0 + 1))) }
     private var wasTrusted = false
     private var permissionTimer: Timer?
@@ -63,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func applyPointerDrag() {
         let allowed = preferences.pointerDragEnabled && AXIsProcessTrusted()
         pointerDrag.apply(allowed ? preferences.pointerDragConfiguration : nil)
+        dragSnap.apply(enabled: preferences.dragSnapEnabled && AXIsProcessTrusted())
     }
 
     @objc private func showSettings() {

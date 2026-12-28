@@ -49,8 +49,8 @@ nonisolated final class PointerDragWorker: Sendable {
     private func apply(_ job: Job) {
         let update = job.update
         if target?.session != update.session || target?.mode != update.mode {
-            let element = element(at: update.point)
-            let isOwn = element.flatMap(pid) == ProcessInfo.processInfo.processIdentifier
+            let element = AXWindow.element(at: update.point)
+            let isOwn = element.flatMap(AXWindow.pid(of:)) == ProcessInfo.processInfo.processIdentifier
             target = onMain(if: isOwn) { take(element, update, job.configuration, isOwn: isOwn) }
         }
         guard let target, let window = target.window, let geometry = target.geometry else { return }
@@ -82,31 +82,12 @@ nonisolated final class PointerDragWorker: Sendable {
         _ element: AXUIElement?, _ update: PointerDragState.Update, _ configuration: PointerDragConfiguration, isOwn: Bool
     ) -> Target {
         var result = Target(session: update.session, mode: update.mode, isOwn: isOwn)
-        guard let window = element.flatMap(window(of:)), !AXWindow.isFullScreen(window),
+        guard let window = element.flatMap(AXWindow.window(containing:)), !AXWindow.isFullScreen(window),
             update.mode == .move || AXWindow.isResizable(window),
             let frame = AXWindow.frame(of: window)
         else { return result }
         result.window = window
         result.geometry = DragGeometry(start: frame, grab: update.point, resizeMode: configuration.resizeMode)
         return result
-    }
-
-    private func element(at point: CGPoint) -> AXUIElement? {
-        let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, AXWindow.timeout)
-        var found: AXUIElement?
-        guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found) == .success else { return nil }
-        return found
-    }
-
-    private func window(of element: AXUIElement) -> AXUIElement? {
-        AXUIElementSetMessagingTimeout(element, AXWindow.timeout)
-        if AXWindow.attribute(kAXRoleAttribute, of: element) as? String == kAXWindowRole { return element }
-        return AXWindow.element(kAXWindowAttribute, of: element)
-    }
-
-    private func pid(of element: AXUIElement) -> pid_t? {
-        var pid: pid_t = 0
-        return AXUIElementGetPid(element, &pid) == .success ? pid : nil
     }
 }

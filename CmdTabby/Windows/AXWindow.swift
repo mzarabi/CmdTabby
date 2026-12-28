@@ -50,6 +50,27 @@ nonisolated enum AXWindow {
         AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, value)
     }
 
+    /// The element under a point, in Accessibility's coordinates.
+    static func element(at point: CGPoint) -> AXUIElement? {
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, timeout)
+        var found: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found) == .success else { return nil }
+        return found
+    }
+
+    /// The window an element is, or is inside.
+    static func window(containing element: AXUIElement) -> AXUIElement? {
+        AXUIElementSetMessagingTimeout(element, timeout)
+        if attribute(kAXRoleAttribute, of: element) as? String == kAXWindowRole { return element }
+        return Self.element(kAXWindowAttribute, of: element)
+    }
+
+    static func pid(of element: AXUIElement) -> pid_t? {
+        var pid: pid_t = 0
+        return AXUIElementGetPid(element, &pid) == .success ? pid : nil
+    }
+
     private static func read<T>(_ name: String, of element: AXUIElement, _ type: AXValueType, into result: inout T) -> Bool {
         guard let value = attribute(name, of: element), CFGetTypeID(value) == AXValueGetTypeID() else { return false }
         return withUnsafeMutablePointer(to: &result) { AXValueGetValue(unsafeDowncast(value, to: AXValue.self), type, $0) }

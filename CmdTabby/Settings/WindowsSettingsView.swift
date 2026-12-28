@@ -26,6 +26,13 @@ struct WindowsSettingsView: View {
                 if preferences.windowsEnabled && !hasAccess { accessRow }
             }
 
+            SettingsSection(title: "Drag to snap") {
+                SettingsRow(.dragSnap) {
+                    SettingsSwitch(isOn: $preferences.dragSnapEnabled)
+                }
+                if preferences.dragSnapEnabled && !hasAccess { accessRow }
+            }
+
             SettingsSection(title: "Move and resize") {
                 SettingsRow(.pointerDrag) {
                     SettingsSwitch(isOn: $preferences.pointerDragEnabled)

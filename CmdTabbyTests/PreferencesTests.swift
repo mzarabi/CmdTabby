@@ -150,6 +150,15 @@ struct PreferencesTests {
         #expect(!Preferences(defaults: defaults).selectOnHover)
     }
 
+    @Test func dragSnapIsOffByDefaultAndPersists() {
+        let name = "CmdTabbyTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(!Preferences(defaults: defaults).dragSnapEnabled)
+        Preferences(defaults: defaults).dragSnapEnabled = true
+        #expect(Preferences(defaults: defaults).dragSnapEnabled)
+    }
+
     @Test func instantSpaceSwitchIsOffByDefaultAndPersists() {
         let name = "CmdTabbyTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!

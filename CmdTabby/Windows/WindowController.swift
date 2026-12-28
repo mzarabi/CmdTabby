@@ -19,12 +19,9 @@ final class WindowController {
 
         guard !AXWindow.isFullScreen(window),
             let frame = AXWindow.frame(of: window),
-            let primary = NSScreen.screens.first
+            let screens = Self.visibleScreens()
         else { return }
 
-        let screens = NSScreen.screens.map {
-            WindowGeometry.flipped($0.visibleFrame, primaryHeight: primary.frame.height)
-        }
         let previous = last.flatMap { CFEqual($0.window, window) ? $0.placement : nil }
         let hop = repeats == .nextDisplay && WindowGeometry.isRepeat(action, window: frame, of: previous)
             ? WindowGeometry.hop(action, window: frame, screens: screens) : nil
@@ -33,9 +30,25 @@ final class WindowController {
             ?? WindowGeometry.target(action, window: frame, screens: screens, step: step, repeats: repeats)
         else { return }
 
+        let fixedSizeOK = [.center, .previousDisplay, .nextDisplay].contains(action)
+        guard let placed = place(target, allowsFixedSize: fixedSizeOK, on: window, screens: screens) else { return }
+        last = (window, .init(action: hop?.action ?? action, step: step, frame: placed))
+    }
+
+    func snap(_ window: AXUIElement, to target: CGRect, action: WindowAction?) {
+        guard let screens = Self.visibleScreens(),
+            let placed = place(target, allowsFixedSize: false, on: window, screens: screens)
+        else { return }
+        last = action.map { (window, .init(action: $0, step: 0, frame: placed)) }
+    }
+
+    /// Where the window ended up, or `nil` if it can't be placed.
+    private func place(
+        _ target: CGRect, allowsFixedSize: Bool, on window: AXUIElement, screens: [CGRect]
+    ) -> CGRect? {
         let resizable = AXWindow.isResizable(window)
         // A fixed-size window can still be centered or sent to another display.
-        guard resizable || [.center, .previousDisplay, .nextDisplay].contains(action) else { return }
+        guard resizable || allowsFixedSize else { return nil }
 
         AXWindow.setPosition(target.origin, of: window)
         if resizable {
@@ -45,11 +58,17 @@ final class WindowController {
         }
 
         // Apps with a minimum size can end up hanging off the screen.
-        guard let result = AXWindow.frame(of: window) else { return }
+        guard let result = AXWindow.frame(of: window) else { return nil }
         let screen = screens[WindowGeometry.screenIndex(of: target, in: screens)]
         let nudged = WindowGeometry.nudged(result, into: screen)
         if nudged.origin != result.origin { AXWindow.setPosition(nudged.origin, of: window) }
-        last = AXWindow.frame(of: window).map { (window, .init(action: hop?.action ?? action, step: step, frame: $0)) }
+        return AXWindow.frame(of: window)
+    }
+
+    /// The screens' visible frames, in Accessibility's coordinates.
+    static func visibleScreens() -> [CGRect]? {
+        guard let primary = NSScreen.screens.first else { return nil }
+        return NSScreen.screens.map { WindowGeometry.flipped($0.visibleFrame, primaryHeight: primary.frame.height) }
     }
 
     private func focusedWindow(of pid: pid_t) -> AXUIElement? {

@@ -173,6 +173,10 @@ final class Preferences {
         return users > (same(candidate, current) ? 1 : 0)
     }
 
+    var dragSnapEnabled: Bool {
+        didSet { defaults.set(dragSnapEnabled, forKey: Keys.dragSnapEnabled); onPointerDragChange() }
+    }
+
     var pointerDragEnabled: Bool {
         didSet { defaults.set(pointerDragEnabled, forKey: Keys.pointerDragEnabled); onPointerDragChange() }
     }
@@ -248,6 +252,7 @@ final class Preferences {
         windowsRepeatAction = Self.option(defaults, Keys.windowsRepeatAction, default: .nothing)
         windowShortcuts = defaults.data(forKey: Keys.windowShortcuts)
             .flatMap { try? JSONDecoder().decode([String: HotkeyShortcut].self, from: $0) } ?? [:]
+        dragSnapEnabled = defaults.bool(forKey: Keys.dragSnapEnabled)
         pointerDragEnabled = defaults.bool(forKey: Keys.pointerDragEnabled)
         pointerMoveModifiers = Self.modifiers(defaults, Keys.pointerMoveModifiers, default: [.command, .shift])
         pointerResizeModifiers = Self.modifiers(defaults, Keys.pointerResizeModifiers, default: [.option, .shift])
@@ -351,6 +356,7 @@ final class Preferences {
         static let windowsEnabled = "windowsEnabled"
         static let windowsRepeatAction = "windowsRepeatAction"
         static let windowShortcuts = "windowShortcuts"
+        static let dragSnapEnabled = "dragSnapEnabled"
         static let pointerDragEnabled = "pointerDragEnabled"
         static let pointerMoveModifiers = "pointerMoveModifiers"
         static let pointerResizeModifiers = "pointerResizeModifiers"

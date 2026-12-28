@@ -96,6 +96,10 @@ extension SettingsItem {
         tab: .windows, section: "Snapping", title: "Press again to",
         subtitle: "What pressing a half or quarter a second time does.",
         keywords: "repeat cycle sizes thirds quarters width display")
+    static let dragSnap = SettingsItem(
+        tab: .windows, section: "Drag to snap", title: "Snap windows by dragging",
+        subtitle: "Drag a window by its title bar to an edge or corner (the top edge maximizes). Turn off macOS's own tiling in Desktop & Dock.",
+        keywords: "drag edge corner tile half quarter maximize preview")
     static let pointerDrag = SettingsItem(
         tab: .windows, section: "Move and resize", title: "Move and resize with modifiers",
         subtitle: "Hold the keys and move the pointer over a window.", keywords: "drag mouse trackpad")
@@ -165,7 +169,7 @@ extension SettingsItem {
         accessibility, launchAtLogin, appVisibility, hideFromScreenSharing,
         switchWindows, frontAppWindows, showDelay, selectOnHover, sortOrder, includeMinimized, includeHiddenApps,
         spaceScope, instantSpaceSwitch,
-        windowsEnabled, windowsRepeatAction, pointerDrag, pointerMove, pointerResize, pointerResizeMode,
+        windowsEnabled, windowsRepeatAction, dragSnap, pointerDrag, pointerMove, pointerResize, pointerResizeMode,
         theme, colorScheme, liquidSelection, liquidSpeed, cornerRadius, opacity,
         layout, iconSize, itemSpacing, position, screen,
         textSize, font, titleAlignment, labelPosition, ellipsisPosition, boldSelectedTitle, showStatusIcons,
