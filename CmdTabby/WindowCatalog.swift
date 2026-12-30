@@ -1,8 +1,8 @@
 import AppKit
 import ApplicationServices
 
-/// A window plus the live Accessibility handle used to act on it. A placeholder (an app that is
-/// set to always show but has no windows) has no `ax`, and no `app` if it isn't running.
+/// A window plus the live Accessibility handle used to act on it. A placeholder (an app listed
+/// although it has no windows) has no `ax`, and no `app` if it isn't running.
 struct LiveWindow {
     let item: WindowItem
     let ax: AXUIElement?
@@ -79,6 +79,7 @@ final class WindowCatalog {
         let visible = visibleSpaces()
         let active = activeSpace()
         var hasUnknownWindows = false
+        var windowless: [String] = []
 
         // CmdTabby is included too: it's only `.regular` with a window to list while Settings is open.
         for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
@@ -87,6 +88,9 @@ final class WindowCatalog {
             if let launched = app.launchDate { launchDates[app.processIdentifier] = launched }
             guard let found = windows(of: app, placed: placed, visible: visible, active: active) else { continue }
             hasUnknownWindows = hasUnknownWindows || found.hasUnknown
+            if found.windows.isEmpty, filter.includeHiddenApps || !app.isHidden, let id = app.bundleIdentifier {
+                windowless.append(id)
+            }
 
             for (id, win, space) in found.windows {
                 let item = WindowItem(
@@ -100,7 +104,8 @@ final class WindowCatalog {
                     space: space
                 )
                 guard filter.accepts(item) else { continue }
-                result.append(LiveWindow(item: item, ax: win, app: app, appURL: nil, icon: app.icon))
+                result.append(LiveWindow(item: item, ax: win, app: app, appURL: nil,
+                                         icon: icon(of: app)))
             }
         }
 
@@ -114,7 +119,8 @@ final class WindowCatalog {
         // Only after recording the order, so a narrow scope doesn't erase other Spaces' history.
         let live = all.filter { filter.acceptsSpace($0.item) }
 
-        let combined = onlyPID == nil ? live + placeholders(for: filter, existing: live) : live
+        let combined = onlyPID == nil ? live + placeholders(for: filter.entriesWithoutWindows(running: windowless),
+                                                              existing: live) : live
         let byItem = Dictionary(combined.map { ($0.item.id, $0) }, uniquingKeysWith: { a, _ in a })
         let sorted = WindowSorting.apply(combined.map(\.item), order: order, launchDates: launchDates,
                                          dockBundleIDs: order == .dockOrder ? Self.dockBundleIDs() : [])
@@ -166,12 +172,11 @@ final class WindowCatalog {
         return apps.compactMap { ($0["tile-data"] as? [String: Any])?["bundle-identifier"] as? String }
     }
 
-    /// One entry for each "always show" app that has no windows right now.
-    private func placeholders(for filter: WindowFilter, existing: [LiveWindow]) -> [LiveWindow] {
+    private func placeholders(for bundleIDs: [String], existing: [LiveWindow]) -> [LiveWindow] {
         let withWindows = Set(existing.compactMap(\.item.bundleID))
         var nextID = UInt32.max
         var result: [LiveWindow] = []
-        for bundleID in filter.alwaysShown where !withWindows.contains(bundleID) {
+        for bundleID in bundleIDs where !withWindows.contains(bundleID) {
             let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
             let url = running?.bundleURL ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
             guard running != nil || url != nil else { continue }
@@ -181,11 +186,16 @@ final class WindowCatalog {
                 title: "", isMinimized: false, isAppHidden: running?.isHidden ?? false,
                 bundleID: bundleID, isPlaceholder: true
             )
-            let icon = running?.icon ?? url.map { NSWorkspace.shared.icon(forFile: $0.path) }
+            let icon = running.flatMap(icon(of:)) ?? RexIcon.image(bundleID: bundleID, appURL: url)
+                ?? url.map { NSWorkspace.shared.icon(forFile: $0.path) }
             result.append(LiveWindow(item: item, ax: nil, app: running, appURL: url, icon: icon))
             nextID -= 1
         }
         return result
+    }
+
+    private func icon(of app: NSRunningApplication) -> NSImage? {
+        RexIcon.image(bundleID: app.bundleIdentifier, appURL: app.bundleURL) ?? app.icon
     }
 
     func didActivate(_ id: UInt32) {

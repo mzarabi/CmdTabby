@@ -93,6 +93,7 @@ final class Preferences {
     var sortOrder: SortOrder { didSet { defaults.set(sortOrder.rawValue, forKey: Keys.sortOrder) } }
     var includeMinimized: Bool { didSet { defaults.set(includeMinimized, forKey: Keys.includeMinimized) } }
     var includeHiddenApps: Bool { didSet { defaults.set(includeHiddenApps, forKey: Keys.includeHiddenApps) } }
+    var includeWindowless: Bool { didSet { defaults.set(includeWindowless, forKey: Keys.includeWindowless) } }
     var spaceScope: SpaceScope { didSet { defaults.set(spaceScope.rawValue, forKey: Keys.spaceScope) } }
     var instantSpaceSwitch: Bool { didSet { defaults.set(instantSpaceSwitch, forKey: Keys.instantSpaceSwitch) } }
     var selectOnHover: Bool { didSet { defaults.set(selectOnHover, forKey: Keys.selectOnHover) } }
@@ -212,7 +213,7 @@ final class Preferences {
 
     var windowFilter: WindowFilter {
         WindowFilter(includeMinimized: includeMinimized, includeHiddenApps: includeHiddenApps,
-                     spaceScope: spaceScope, rules: appRules)
+                     spaceScope: spaceScope, rules: appRules, includeWindowless: includeWindowless)
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -221,6 +222,7 @@ final class Preferences {
         sortOrder = Self.option(defaults, Keys.sortOrder, default: .recent)
         includeMinimized = defaults.object(forKey: Keys.includeMinimized) as? Bool ?? true
         includeHiddenApps = defaults.object(forKey: Keys.includeHiddenApps) as? Bool ?? true
+        includeWindowless = defaults.bool(forKey: Keys.includeWindowless)
         spaceScope = Self.loadSpaceScope(defaults)
         instantSpaceSwitch = defaults.object(forKey: Keys.instantSpaceSwitch) as? Bool ?? false
         selectOnHover = defaults.object(forKey: Keys.selectOnHover) as? Bool ?? true
@@ -322,6 +324,7 @@ final class Preferences {
         static let sortOrder = "sortOrder"
         static let includeMinimized = "includeMinimized"
         static let includeHiddenApps = "includeHiddenApps"
+        static let includeWindowless = "includeWindowless"
         static let spaceScope = "spaceScope"
         static let instantSpaceSwitch = "instantSpaceSwitch"
         static let legacyIncludeOtherSpaces = "includeOtherSpaces"

@@ -81,6 +81,9 @@ extension SettingsItem {
         tab: .switcher, section: "Windows", title: "Include minimized windows")
     static let includeHiddenApps = SettingsItem(
         tab: .switcher, section: "Windows", title: "Include windows of hidden apps")
+    static let includeWindowless = SettingsItem(
+        tab: .switcher, section: "Windows", title: "Include apps without windows",
+        subtitle: "Keeps running apps listed after you close their last window.", keywords: "closed running")
     static let spaceScope = SettingsItem(
         tab: .switcher, section: "Spaces", title: "Show windows from",
         keywords: "all spaces visible spaces current space desktop fullscreen display")
@@ -168,7 +171,7 @@ extension SettingsItem {
     static let all: [SettingsItem] = [
         accessibility, launchAtLogin, appVisibility, hideFromScreenSharing,
         switchWindows, frontAppWindows, showDelay, selectOnHover, sortOrder, includeMinimized, includeHiddenApps,
-        spaceScope, instantSpaceSwitch,
+        includeWindowless, spaceScope, instantSpaceSwitch,
         windowsEnabled, windowsRepeatAction, dragSnap, pointerDrag, pointerMove, pointerResize, pointerResizeMode,
         theme, colorScheme, liquidSelection, liquidSpeed, cornerRadius, opacity,
         layout, iconSize, itemSpacing, position, screen,

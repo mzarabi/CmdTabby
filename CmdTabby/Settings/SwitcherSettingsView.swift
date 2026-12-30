@@ -58,6 +58,9 @@ struct SwitcherSettingsView: View {
                 SettingsRow(.includeHiddenApps) {
                     SettingsSwitch(isOn: $preferences.includeHiddenApps)
                 }
+                SettingsRow(.includeWindowless) {
+                    SettingsSwitch(isOn: $preferences.includeWindowless)
+                }
             }
 
             SettingsSection(title: "Spaces") {

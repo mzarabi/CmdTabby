@@ -60,6 +60,14 @@ struct WindowFilterTests {
         #expect(filter.accepts(item(bundle: "com.b")))
         #expect(filter.alwaysShown == ["com.a"])
     }
+
+    @Test func listsWindowlessAppsOnlyWhenTurnedOn() {
+        var filter = WindowFilter(rules: ["com.a": .always, "com.c": .never, "com.d": .withWindows])
+        let running = ["com.a", "com.b", "com.c", "com.d", "com.b"]
+        #expect(filter.entriesWithoutWindows(running: running) == ["com.a"])
+        filter.includeWindowless = true
+        #expect(filter.entriesWithoutWindows(running: running) == ["com.a", "com.b"])
+    }
 }
 
 @MainActor

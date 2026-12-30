@@ -47,7 +47,7 @@ struct AppsSettingsView: View {
                     for id in ids where preferences.appRules[id] == nil { preferences.appRules[id] = .never }
                 }
             }
-            Text("Always lists the app even with no windows, and opens it when chosen. Never hides it. Apps without a rule show while they have windows.")
+            Text("Always lists the app even with no windows, and opens it when chosen. With windows needs an open window. Never hides it.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4)
@@ -155,7 +155,10 @@ private struct RemoveButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "minus.circle.fill").foregroundStyle(.secondary)
+            Image(systemName: "minus.circle.fill")
+                .foregroundStyle(.secondary)
+                .frame(width: 32, height: 32)
+                .contentShape(.rect)
         }
         .buttonStyle(.borderless)
         .help("Remove")

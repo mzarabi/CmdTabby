@@ -36,13 +36,13 @@ enum Activator {
         AXUIElementSetAttributeValue(ax, kAXFocusedAttribute as CFString, kCFBooleanTrue)
     }
 
-    /// Brings a window-less app forward, launching it first if it isn't running.
+    /// Opening a running app, unlike activating it, brings back a closed window.
     private static func open(_ w: LiveWindow) {
-        if let app = w.app, !app.isTerminated {
-            app.unhide()
-            app.activate(from: NSRunningApplication.current, options: [.activateAllWindows])
-        } else if let url = w.appURL {
+        w.app?.unhide()
+        if let url = w.appURL {
             NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        } else {
+            w.app?.activate(from: NSRunningApplication.current, options: [.activateAllWindows])
         }
     }
 

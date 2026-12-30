@@ -48,7 +48,7 @@ The default theme is clear Liquid Glass with a soft frosted plate behind the sel
 A strip of big icons or a list with one window per row. Choose the icon size, spacing, where the panel sits and which screen it opens on. Labels are tunable too: text size, font, title alignment and position, where long titles get their ellipsis, bold selected titles and status icons for hidden or minimized windows. A live preview in Settings shows changes as you make them.
 
 **You decide what shows.**
-Sort windows by most recently used, app name, launch order or Dock order. Per app, pick *Always* (listed even with no windows, and opens the app when chosen), *With windows* (the default) or *Never*. Pin the apps you reach for most to put their windows first. Minimized windows and windows of hidden apps can be included or left out.
+Sort windows by most recently used, app name, launch order or Dock order. Per app, pick *Always* (listed even with no windows, and opens the app when chosen), *With windows* (the default) or *Never*. Pin the apps you reach for most to put their windows first. Minimized windows, windows of hidden apps and running apps without windows can be included or left out.
 
 **Native and private.**
 Built in Swift and AppKit for macOS 26. CmdTabby makes no network connections and keeps its settings on your Mac. It can hide itself from screenshots, recordings and screen sharing.
@@ -126,6 +126,7 @@ CmdTabby/
   SwitcherCell.swift         one window: icon and labels
   SelectionPlateView.swift   the glass selection and its liquid animation
   GlassRimView.swift         the specular rim on the glass panel
+  RexIcon.swift              the icon chosen in Rex, which macOS doesn't report
   WindowCatalog.swift        finds and orders windows
   WindowDiscovery.swift      finds windows on other Spaces
   Activator.swift            raise, close, minimize, hide and quit
